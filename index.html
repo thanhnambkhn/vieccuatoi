@@ -519,8 +519,10 @@ const SCOPE_ICON = { W: '💼', H: '🏠', P: '👤' }, SCOPE_NAME = { W: 'Công
 const scopeOk = sc => !UI.scope || UI.scope === 'A' || (sc || 'W') === UI.scope;
 /** Icon nhỏ trước tiêu đề cho việc 🏠/👤 (việc 💼 không có gì, giữ gọn như cũ). */
 const scopeMark = sc => sc && sc !== 'W' && SCOPE_ICON[sc] ? el('span', { class: 'scope-i', role: 'img', 'aria-label': SCOPE_NAME[sc], title: SCOPE_NAME[sc], text: SCOPE_ICON[sc] }) : null;
-/** Ô tiêu đề dòng: có icon không gian thì icon + chữ, không thì chỉ chữ. */
-const titleSpan = (title, sc) => { const m = scopeMark(sc); return m ? el('span', { class: 't' }, m, title) : el('span', { class: 't', text: title }); };
+const urgentMark = u => u ? el('span', { class: 'scope-i', role: 'img', 'aria-label': 'Gấp', title: 'Gấp', text: '🔴' }) : null;
+/** Ô tiêu đề dòng: 🔴 gấp + icon không gian (nếu có) rồi chữ. */
+const titleSpan = (title, sc, u) => { const m = [urgentMark(u), scopeMark(sc)].filter(Boolean); return m.length ? el('span', { class: 't' }, m, title) : el('span', { class: 't', text: title }); };
+const urgentFirst = (a, b) => (b.u || 0) - (a.u || 0);
 const ownItem = i => (UI.own === 'all' || (UI.own === 'deleg') === !!i.a) && scopeOk(i.sc);            // việc (trong Sheet) có hợp bộ lọc không
 const ownRow = r => (UI.own === 'all' || (UI.own === 'deleg') === !!parseWho(r).who) && scopeOk(r.sc);  // dòng tuần (lịch/Google Tasks không có người → của tôi)
 const avatar = name => el('span', { class: 'av', 'aria-hidden': 'true', text: (String(name).trim()[0] || '?').toUpperCase() });                     // việc đã giao cho nhân viên
@@ -546,7 +548,7 @@ function item(opts) {
   if (action && opts.tile) sub.append(el('span', { class: 'mini ' + opts.tile[1], 'aria-hidden': 'true' }, svgi(opts.tile[0])));
   if (hasDetails && opts.tail) sub.append(opts.tail);
   if (opts.sub) sub.append(el('span', { text: opts.sub }));
-  const text = [titleSpan(opts.title, opts.sc), sub];
+  const text = [titleSpan(opts.title, opts.sc, opts.u), sub];
   const body = hasDetails
     ? el('button', { type: 'button', class: 'body open', 'aria-haspopup': 'dialog', onclick: () => showItemDetails(opts.detailRef, opts.title) }, text)
     : el('div', { class: 'body' }, text);
@@ -590,7 +592,7 @@ function weekRow(r, over, dayLabel) {
     : el('div', { class: 'lead' }, tile(isEv ? 'cal' : 'task', isEv ? 'event' : 'task'));
   return el('div', { class: 'item row tap ' + (over ? 'over ' : '') + (isEv ? 'event' : 'task') }, lead,
     el('button', { type: 'button', class: 'body open', 'aria-haspopup': 'dialog', onclick: open },
-      titleSpan(w.title, r.sc), meta));
+      titleSpan(w.title, r.sc, r.u), meta));
 }
 
 /** Chế độ "Đã giao": gom theo người, người có việc trễ lên đầu, mỗi việc bấm ✓ để ghi nhận đã xong. */
@@ -604,11 +606,11 @@ function renderDelegated(main) {
     return;
   }
   names.forEach(n => {
-    const list = by[n].sort((a, b) => (a.d || 9e15) - (b.d || 9e15)), nl = list.filter(isOverdue).length;
+    const list = by[n].sort((a, b) => urgentFirst(a, b) || (a.d || 9e15) - (b.d || 9e15)), nl = list.filter(isOverdue).length;
     main.append(el('div', { class: 'sec-h' + (nl ? ' crit' : '') }, avatar(n), el('span', { class: 'nm', text: n }),
       el('span', { class: 'cnt', text: '· ' + list.length + (nl ? ' · ' + nl + ' trễ' : '') })));
     main.append(el('div', { class: 'sec' }, list.map(i => item({
-      ref: i.id, detailRef: i.id, tile: typeTile(i), title: i.t, tail: badge(i), sc: i.sc,
+      ref: i.id, detailRef: i.id, tile: typeTile(i), title: i.t, tail: badge(i), sc: i.sc, u: i.u,
       sub: [i.dl || 'Chưa có hạn', i.src].filter(Boolean).join(' · ') }))));
   });
   main.append(el('div', { class: 'sec-f', text: 'Chạm ✓ khi nhân viên báo xong. Nhắc đôn đốc việc trễ do bot gửi lúc 9h sáng.' }));
@@ -658,15 +660,15 @@ function renderWeek(main) {
   tail.push(W.range.replace(' → ', ' – ') + ' · ' + W.nEvents + ' lịch · ' + W.nTasks + ' việc');
   main.append(el('div', { class: 'quiet', text: tail.join('\n'), style: 'white-space:pre-line' }));
 
-  const noDue = open.filter(i => !i.d).sort((a, b) => (b.c || 0) - (a.c || 0));
+  const noDue = open.filter(i => !i.d).sort((a, b) => urgentFirst(a, b) || (b.c || 0) - (a.c || 0));
   if (noDue.length) {
     main.append(secH('Chưa có hạn', noDue.length, null, 'small'),
-      el('div', { class: 'sec' }, noDue.slice(0, 10).map(i => item({ ref: i.id, detailRef: i.id, title: i.t, sc: i.sc, sub: who(i) + [i.src, i.c ? 'nhận ' + fmtDT(i.c) : ''].filter(Boolean).join(' · ') }))),
+      el('div', { class: 'sec' }, noDue.slice(0, 10).map(i => item({ ref: i.id, detailRef: i.id, title: i.t, sc: i.sc, u: i.u, sub: who(i) + [i.src, i.c ? 'nhận ' + fmtDT(i.c) : ''].filter(Boolean).join(' · ') }))),
       el('div', { class: 'sec-f', text: (noDue.length > 10 ? '… và ' + (noDue.length - 10) + ' việc khác (xem tab Tất cả). ' : '') + 'Đặt hạn: reply thẻ việc trong chat, ví dụ "16h thứ 5".' }));
   }
   if (drafts.length) {
     main.append(secH('Nháp chờ chốt', drafts.length, null, 'small'),
-      el('div', { class: 'sec' }, drafts.slice(-10).reverse().map(i => item({ tile: ['clock', 'draft'], detailRef: i.id, title: i.t, sc: i.sc, sub: who(i) + [i.dl || 'Chưa có hạn', i.src].filter(Boolean).join(' · ') }))),
+      el('div', { class: 'sec' }, drafts.slice(-10).reverse().map(i => item({ tile: ['clock', 'draft'], detailRef: i.id, title: i.t, sc: i.sc, u: i.u, sub: who(i) + [i.dl || 'Chưa có hạn', i.src].filter(Boolean).join(' · ') }))),
       el('div', { class: 'sec-f', text: 'Nháp chưa được nhắc. Bấm ✅ Task hoặc 📅 Lịch trên thẻ nháp, hoặc gõ /nhap.' }));
   }
   const notes = DATA.notes || [];
@@ -842,7 +844,7 @@ function hbars(pairs) {
 }
 
 // ============================================================ TAB 3: Tất cả
-const FILTERS = [['ACTIVE', 'Đang làm'], ['OVERDUE', 'Quá hạn'], ['DRAFT', 'Nháp'], ['DONE', 'Đã xong'], ['PAST', 'Lịch đã qua'], ['CANCELLED', 'Đã hủy'], ['', 'Tất cả']];
+const FILTERS = [['ACTIVE', 'Đang làm'], ['OVERDUE', 'Quá hạn'], ['URGENT', '🔴 Gấp'], ['DRAFT', 'Nháp'], ['DONE', 'Đã xong'], ['PAST', 'Lịch đã qua'], ['CANCELLED', 'Đã hủy'], ['', 'Tất cả']];
 /** Ô biểu tượng theo loại việc: Lịch → lịch xanh, còn lại → Task. */
 const typeTile = i => i.ty === 'EVENT' ? ['cal', 'event'] : ['task', 'task'];
 
@@ -851,6 +853,7 @@ function matchFilter(i) {
   switch (UI.filter) {
     case 'ACTIVE': return isOpen(i);
     case 'OVERDUE': return isOverdue(i);
+    case 'URGENT': return !!i.u && isOpen(i);
     case 'DELEG': return !!i.a && isOpen(i);
     case 'PAST': return isPastEvent(i);
     case '': return true;
@@ -869,13 +872,13 @@ function badge(i) {
 const fold = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
 
 /**
- * Tab "Tất cả": ô tìm + 2 bộ lọc nhanh (Đang làm, Quá hạn) + menu bộ lọc còn lại, rồi danh sách việc.
+ * Tab "Tất cả": ô tìm + 3 bộ lọc nhanh (Đang làm, Quá hạn, Gấp) + menu bộ lọc còn lại, rồi danh sách việc.
  * Lọc/sắp xếp 1 lần (base); gõ tìm chỉ vẽ lại phần danh sách (drawList) để không mất con trỏ trong ô tìm.
  */
 function renderAll(main) {
   const search = el('input', { type: 'search', placeholder: 'Tìm việc, người giao, nhân viên', value: UI.q, 'aria-label': 'Tìm việc' });
   const listHost = el('div');
-  const quickFilter = UI.filter === 'ACTIVE' || UI.filter === 'OVERDUE';
+  const quickFilter = FILTERS.slice(0, 3).some(f => f[0] === UI.filter);
   const chooseFilter = (value, focus) => {
     UI.filter = value; UI.limit = 40; render(); document.querySelector(focus).focus();
   };
@@ -885,11 +888,11 @@ function renderAll(main) {
     FILTERS.map(f => el('option', { value: f[0], selected: !quickFilter && UI.filter === f[0] ? '' : null, text: f[1] })));
   search.addEventListener('input', () => { UI.q = search.value; UI.limit = 40; drawList(); });
   main.append(el('div', { class: 'search' }, svgi('search'), search),
-    el('div', { class: 'chips' }, FILTERS.slice(0, 2).map(f => el('button', { class: 'chip', type: 'button', 'aria-pressed': String(UI.filter === f[0]), text: f[1],
+    el('div', { class: 'chips' }, FILTERS.slice(0, 3).map(f => el('button', { class: 'chip', type: 'button', 'aria-pressed': String(UI.filter === f[0]), text: f[1],
       onclick: () => chooseFilter(f[0], '.chips [aria-pressed="true"]') })), filterSelect), listHost);
 
-  const active = ['ACTIVE', 'OVERDUE', 'DELEG', 'DRAFT'].indexOf(UI.filter) >= 0;
-  const base = DATA.items.filter(matchFilter).sort(active ? (a, b) => (a.d || 9e15) - (b.d || 9e15) : (a, b) => (b.c || 0) - (a.c || 0));
+  const active = ['ACTIVE', 'OVERDUE', 'URGENT', 'DELEG', 'DRAFT'].indexOf(UI.filter) >= 0;
+  const base = DATA.items.filter(matchFilter).sort(active ? (a, b) => urgentFirst(a, b) || (a.d || 9e15) - (b.d || 9e15) : (a, b) => (b.c || 0) - (a.c || 0));
   function drawList() {
     const q = fold(UI.q.trim());     // gõ không dấu vẫn tìm ra: 'bao cao' → 'Báo cáo'
     const list = q ? base.filter(i => fold(i.t + ' ' + i.src + ' ' + (i.a || '')).indexOf(q) >= 0) : base;
@@ -897,7 +900,7 @@ function renderAll(main) {
     listHost.replaceChildren(...[secH(list.length + ' việc'),
       list.length ? el('div', { class: 'sec' }, shown.map(i => item({
         ref: isOpen(i) ? i.id : null, detailRef: i.id, tile: typeTile(i),
-        title: i.t, sc: i.sc, sub: who(i) + [i.dl || 'Chưa có hạn', i.src].filter(Boolean).join(' · '), tail: badge(i) })))
+        title: i.t, sc: i.sc, u: i.u, sub: who(i) + [i.dl || 'Chưa có hạn', i.src].filter(Boolean).join(' · '), tail: badge(i) })))
         : el('div', { class: 'sec' }, el('div', { class: 'empty', text: 'Không có việc phù hợp.' })),
       list.length > shown.length ? el('button', { class: 'more', type: 'button', text: 'Xem thêm ' + (list.length - shown.length) + ' việc',
         onclick: () => { UI.limit += 40; drawList(); } }) : null].filter(Boolean));
