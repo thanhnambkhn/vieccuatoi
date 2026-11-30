@@ -161,6 +161,9 @@
   .own button { border: 1px solid var(--sep); background: var(--section); color: var(--sub); border-radius: 999px; min-height: 38px; padding: 5px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
   .own button[aria-pressed="true"] { background: var(--selected-bg); border-color: color-mix(in srgb, var(--accent) 35%, var(--section)); color: var(--selected-text); }
   .own .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--critical); margin-left: 6px; vertical-align: middle; }
+  /* Không gian: dải Tất cả | 💼 | 🏠 | 👤 (dưới dải người làm) + icon nhỏ trước tiêu đề việc 🏠/👤 */
+  .own.scope { margin-top: 6px; }
+  .scope-i { display: inline-block; margin-right: 5px; font-size: 12.5px; vertical-align: 1px; }
   .av { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; background: var(--person); color: #fff; font-size: 10.5px; font-weight: 700; line-height: 1; }
   .item .person-lead { width: 36px; }
   .person-lead .av { width: 36px; height: 36px; border-radius: 12px; font-size: 13px; background: color-mix(in srgb, var(--person) 10%, var(--section)); color: var(--person); }
@@ -239,6 +242,7 @@
       <button class="icon-btn" id="btnRefresh" type="button" aria-label="Làm mới" title="Làm mới"></button>
     </div>
     <div class="own" id="own" role="group" aria-label="Lọc theo người làm"></div>
+    <div class="own scope" id="scope" role="group" aria-label="Lọc theo không gian"></div>
     <div class="pull-status" id="pullStatus" role="status" hidden></div>
   </div>
   <main id="main"><div class="quiet load-status" role="status">Đang tải bảng việc…</div></main>
@@ -258,7 +262,10 @@ let DATA = API ? loadCache() : null;                                  // hiện 
 
 // ============================================================ tiện ích
 const DAY = 86400000, WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-const UI = { tab: 'week', range: 30, filter: 'ACTIVE', q: '', limit: 40, own: loadOwn() };
+const UI = { tab: 'week', range: 30, filter: 'ACTIVE', q: '', limit: 40, own: loadOwn(), scope: loadScope() };
+/** Lọc theo không gian: A = tất cả · W 💼 công việc · H 🏠 gia đình · P 👤 cá nhân. Nhớ cho lần mở sau (mặc định: A). */
+function loadScope() { try { const v = localStorage.getItem('dash_scope_v1'); return ['W', 'H', 'P'].indexOf(v) >= 0 ? v : 'A'; } catch (e) { return 'A'; } }
+function saveScope(v) { try { localStorage.setItem('dash_scope_v1', v); } catch (e) { /* bỏ qua */ } }
 /** Lọc theo người làm: mine = việc của tôi · deleg = việc đã giao · all = cả hai. Nhớ lựa chọn cho lần mở sau (mặc định: mine). */
 function loadOwn() { try { const v = localStorage.getItem('dash_own_v1'); return v === 'deleg' || v === 'all' ? v : 'mine'; } catch (e) { return 'mine'; } }
 function saveOwn(v) { try { localStorage.setItem('dash_own_v1', v); } catch (e) { /* bỏ qua */ } }
@@ -507,8 +514,15 @@ function isPastEvent(i) {
 const isActiveOpen = i => i.st === 'OPEN' && !isPastEvent(i);
 const isOpen = i => i.st === 'OPEN';
 const who = i => i.a ? 'Giao ' + i.a + ' · ' : '';
-const ownItem = i => UI.own === 'all' || (UI.own === 'deleg') === !!i.a;            // việc (trong Sheet) có hợp bộ lọc không
-const ownRow = r => UI.own === 'all' || (UI.own === 'deleg') === !!parseWho(r).who;  // dòng tuần (lịch/Google Tasks không có người → của tôi)
+// Không gian của việc/dòng tuần: server cũ không gửi sc → coi là 💼
+const SCOPE_ICON = { W: '💼', H: '🏠', P: '👤' }, SCOPE_NAME = { W: 'Công việc', H: 'Gia đình', P: 'Cá nhân' };
+const scopeOk = sc => !UI.scope || UI.scope === 'A' || (sc || 'W') === UI.scope;
+/** Icon nhỏ trước tiêu đề cho việc 🏠/👤 (việc 💼 không có gì, giữ gọn như cũ). */
+const scopeMark = sc => sc && sc !== 'W' && SCOPE_ICON[sc] ? el('span', { class: 'scope-i', role: 'img', 'aria-label': SCOPE_NAME[sc], title: SCOPE_NAME[sc], text: SCOPE_ICON[sc] }) : null;
+/** Ô tiêu đề dòng: có icon không gian thì icon + chữ, không thì chỉ chữ. */
+const titleSpan = (title, sc) => { const m = scopeMark(sc); return m ? el('span', { class: 't' }, m, title) : el('span', { class: 't', text: title }); };
+const ownItem = i => (UI.own === 'all' || (UI.own === 'deleg') === !!i.a) && scopeOk(i.sc);            // việc (trong Sheet) có hợp bộ lọc không
+const ownRow = r => (UI.own === 'all' || (UI.own === 'deleg') === !!parseWho(r).who) && scopeOk(r.sc);  // dòng tuần (lịch/Google Tasks không có người → của tôi)
 const avatar = name => el('span', { class: 'av', 'aria-hidden': 'true', text: (String(name).trim()[0] || '?').toUpperCase() });                     // việc đã giao cho nhân viên
 function isOverdue(i) {
   if (i.st !== 'OPEN' || i.ty !== 'TASK' || !i.d) return false;
@@ -532,7 +546,7 @@ function item(opts) {
   if (action && opts.tile) sub.append(el('span', { class: 'mini ' + opts.tile[1], 'aria-hidden': 'true' }, svgi(opts.tile[0])));
   if (hasDetails && opts.tail) sub.append(opts.tail);
   if (opts.sub) sub.append(el('span', { text: opts.sub }));
-  const text = [el('span', { class: 't', text: opts.title }), sub];
+  const text = [titleSpan(opts.title, opts.sc), sub];
   const body = hasDetails
     ? el('button', { type: 'button', class: 'body open', 'aria-haspopup': 'dialog', onclick: () => showItemDetails(opts.detailRef, opts.title) }, text)
     : el('div', { class: 'body' }, text);
@@ -576,12 +590,12 @@ function weekRow(r, over, dayLabel) {
     : el('div', { class: 'lead' }, tile(isEv ? 'cal' : 'task', isEv ? 'event' : 'task'));
   return el('div', { class: 'item row tap ' + (over ? 'over ' : '') + (isEv ? 'event' : 'task') }, lead,
     el('button', { type: 'button', class: 'body open', 'aria-haspopup': 'dialog', onclick: open },
-      el('span', { class: 't', text: w.title }), meta));
+      titleSpan(w.title, r.sc), meta));
 }
 
 /** Chế độ "Đã giao": gom theo người, người có việc trễ lên đầu, mỗi việc bấm ✓ để ghi nhận đã xong. */
 function renderDelegated(main) {
-  const open = DATA.items.filter(i => i.a && isOpen(i));
+  const open = DATA.items.filter(i => i.a && isOpen(i) && scopeOk(i.sc));
   const by = {};
   open.forEach(i => i.a.split(', ').forEach(n => (by[n] = by[n] || []).push(i)));
   const names = Object.keys(by).sort((a, b) => by[b].filter(isOverdue).length - by[a].filter(isOverdue).length || by[b].length - by[a].length);
@@ -594,7 +608,7 @@ function renderDelegated(main) {
     main.append(el('div', { class: 'sec-h' + (nl ? ' crit' : '') }, avatar(n), el('span', { class: 'nm', text: n }),
       el('span', { class: 'cnt', text: '· ' + list.length + (nl ? ' · ' + nl + ' trễ' : '') })));
     main.append(el('div', { class: 'sec' }, list.map(i => item({
-      ref: i.id, detailRef: i.id, tile: typeTile(i), title: i.t, tail: badge(i),
+      ref: i.id, detailRef: i.id, tile: typeTile(i), title: i.t, tail: badge(i), sc: i.sc,
       sub: [i.dl || 'Chưa có hạn', i.src].filter(Boolean).join(' · ') }))));
   });
   main.append(el('div', { class: 'sec-f', text: 'Chạm ✓ khi nhân viên báo xong. Nhắc đôn đốc việc trễ do bot gửi lúc 9h sáng.' }));
@@ -647,12 +661,12 @@ function renderWeek(main) {
   const noDue = open.filter(i => !i.d).sort((a, b) => (b.c || 0) - (a.c || 0));
   if (noDue.length) {
     main.append(secH('Chưa có hạn', noDue.length, null, 'small'),
-      el('div', { class: 'sec' }, noDue.slice(0, 10).map(i => item({ ref: i.id, detailRef: i.id, title: i.t, sub: who(i) + [i.src, i.c ? 'nhận ' + fmtDT(i.c) : ''].filter(Boolean).join(' · ') }))),
+      el('div', { class: 'sec' }, noDue.slice(0, 10).map(i => item({ ref: i.id, detailRef: i.id, title: i.t, sc: i.sc, sub: who(i) + [i.src, i.c ? 'nhận ' + fmtDT(i.c) : ''].filter(Boolean).join(' · ') }))),
       el('div', { class: 'sec-f', text: (noDue.length > 10 ? '… và ' + (noDue.length - 10) + ' việc khác (xem tab Tất cả). ' : '') + 'Đặt hạn: reply thẻ việc trong chat, ví dụ "16h thứ 5".' }));
   }
   if (drafts.length) {
     main.append(secH('Nháp chờ chốt', drafts.length, null, 'small'),
-      el('div', { class: 'sec' }, drafts.slice(-10).reverse().map(i => item({ tile: ['clock', 'draft'], detailRef: i.id, title: i.t, sub: who(i) + [i.dl || 'Chưa có hạn', i.src].filter(Boolean).join(' · ') }))),
+      el('div', { class: 'sec' }, drafts.slice(-10).reverse().map(i => item({ tile: ['clock', 'draft'], detailRef: i.id, title: i.t, sc: i.sc, sub: who(i) + [i.dl || 'Chưa có hạn', i.src].filter(Boolean).join(' · ') }))),
       el('div', { class: 'sec-f', text: 'Nháp chưa được nhắc. Bấm ✅ Task hoặc 📅 Lịch trên thẻ nháp, hoặc gõ /nhap.' }));
   }
   const notes = DATA.notes || [];
@@ -883,7 +897,7 @@ function renderAll(main) {
     listHost.replaceChildren(...[secH(list.length + ' việc'),
       list.length ? el('div', { class: 'sec' }, shown.map(i => item({
         ref: isOpen(i) ? i.id : null, detailRef: i.id, tile: typeTile(i),
-        title: i.t, sub: who(i) + [i.dl || 'Chưa có hạn', i.src].filter(Boolean).join(' · '), tail: badge(i) })))
+        title: i.t, sc: i.sc, sub: who(i) + [i.dl || 'Chưa có hạn', i.src].filter(Boolean).join(' · '), tail: badge(i) })))
         : el('div', { class: 'sec' }, el('div', { class: 'empty', text: 'Không có việc phù hợp.' })),
       list.length > shown.length ? el('button', { class: 'more', type: 'button', text: 'Xem thêm ' + (list.length - shown.length) + ' việc',
         onclick: () => { UI.limit += 40; drawList(); } }) : null].filter(Boolean));
@@ -897,12 +911,27 @@ function drawOwn() {
   const host = document.getElementById('own');
   host.hidden = UI.tab === 'stats';
   if (host.hidden || !DATA) return;
-  const open = DATA.items.filter(isOpen), dg = open.filter(i => i.a), late = dg.filter(isOverdue).length;
+  const open = DATA.items.filter(isOpen).filter(i => scopeOk(i.sc)), dg = open.filter(i => i.a), late = dg.filter(isOverdue).length;
   const mine = open.length - dg.length;
   host.replaceChildren(...[['mine', 'Của tôi · ' + mine], ['deleg', 'Đã giao · ' + dg.length], ['all', 'Tất cả']].map(o => {
     const b = el('button', { type: 'button', 'aria-pressed': String(UI.own === o[0]), text: o[1] });
     if (o[0] === 'deleg' && late) b.append(el('span', { class: 'dot', 'aria-label': late + ' việc trễ' }));
     b.addEventListener('click', () => { UI.own = o[0]; saveOwn(o[0]); UI.limit = 40; render(); document.querySelector('.own [aria-pressed="true"]').focus(); scrollTo(0, 0); });
+    return b;
+  }));
+}
+/** Dải chọn không gian Tất cả | 💼 n | 🏠 n | 👤 n (đếm việc OPEN theo chế độ người làm đang chọn, như /list). Ẩn ở tab Thống kê. */
+function drawScope() {
+  const host = document.getElementById('scope');
+  if (!host) return;
+  host.hidden = UI.tab === 'stats';
+  if (host.hidden || !DATA) return;
+  const open = DATA.items.filter(isOpen).filter(i => UI.own === 'all' || (UI.own === 'deleg') === !!i.a);
+  const cnt = s => open.filter(i => (i.sc || 'W') === s).length;
+  const opts = [['A', 'Tất cả', 'Tất cả không gian']].concat(['W', 'H', 'P'].map(s => [s, SCOPE_ICON[s] + ' ' + cnt(s), SCOPE_NAME[s] + ' · ' + cnt(s) + ' việc']));
+  host.replaceChildren(...opts.map(o => {
+    const b = el('button', { type: 'button', 'aria-pressed': String((UI.scope || 'A') === o[0]), 'aria-label': o[2], title: o[2], text: o[1] });
+    b.addEventListener('click', () => { UI.scope = o[0]; saveScope(o[0]); UI.limit = 40; render(); document.querySelector('.own.scope [aria-pressed="true"]').focus(); scrollTo(0, 0); });
     return b;
   }));
 }
@@ -916,6 +945,7 @@ function render() {
   main.setAttribute('role', 'tabpanel');
   main.setAttribute('aria-label', document.querySelector('.top [aria-selected="true"]').textContent);
   drawOwn();
+  drawScope();
   if (!DATA) {                                              // chưa có số liệu (trang riêng, lần mở đầu)
     setSubtitle('');
     main.replaceChildren(el('div', { class: 'quiet load-status' }, el('div', { role: 'status', text: LOADERR ? '⚠️ ' + LOADERR :
