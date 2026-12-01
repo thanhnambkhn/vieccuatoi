@@ -242,7 +242,7 @@
       <button class="icon-btn" id="btnRefresh" type="button" aria-label="Làm mới" title="Làm mới"></button>
     </div>
     <div class="own" id="own" role="group" aria-label="Lọc theo người làm"></div>
-    <div class="own scope" id="scope" role="group" aria-label="Lọc theo không gian"></div>
+    <div class="own scope" id="scope" role="group" aria-label="Lọc theo sổ"></div>
     <div class="pull-status" id="pullStatus" role="status" hidden></div>
   </div>
   <main id="main"><div class="quiet load-status" role="status">Đang tải bảng việc…</div></main>
@@ -264,7 +264,7 @@ let DATA = API ? loadCache() : null;                                  // hiện 
 const DAY = 86400000, WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 const UI = { tab: 'week', range: 30, filter: 'ACTIVE', q: '', limit: 40, own: loadOwn(), scope: loadScope() };
 /** Lọc theo không gian: A = tất cả · W 💼 công việc · H 🏠 gia đình · P 👤 cá nhân. Nhớ cho lần mở sau (mặc định: A). */
-function loadScope() { try { const v = localStorage.getItem('dash_scope_v1'); return ['W', 'H', 'P'].indexOf(v) >= 0 ? v : 'A'; } catch (e) { return 'A'; } }
+function loadScope() { try { const v = localStorage.getItem('dash_scope_v1'); return /^[a-z0-9]{1,6}$/.test(v || '') ? v : 'A'; } catch (e) { return 'A'; } }
 function saveScope(v) { try { localStorage.setItem('dash_scope_v1', v); } catch (e) { /* bỏ qua */ } }
 /** Lọc theo người làm: mine = việc của tôi · deleg = việc đã giao · all = cả hai. Nhớ lựa chọn cho lần mở sau (mặc định: mine). */
 function loadOwn() { try { const v = localStorage.getItem('dash_own_v1'); return v === 'deleg' || v === 'all' ? v : 'mine'; } catch (e) { return 'mine'; } }
@@ -514,11 +514,16 @@ function isPastEvent(i) {
 const isActiveOpen = i => i.st === 'OPEN' && !isPastEvent(i);
 const isOpen = i => i.st === 'OPEN';
 const who = i => i.a ? 'Giao ' + i.a + ' · ' : '';
-// Không gian của việc/dòng tuần: server cũ không gửi sc → coi là 💼
-const SCOPE_ICON = { W: '💼', H: '🏠', P: '👤' }, SCOPE_NAME = { W: 'Công việc', H: 'Gia đình', P: 'Cá nhân' };
-const scopeOk = sc => !UI.scope || UI.scope === 'A' || (sc || 'W') === UI.scope;
-/** Icon nhỏ trước tiêu đề cho việc 🏠/👤 (việc 💼 không có gì, giữ gọn như cũ). */
-const scopeMark = sc => sc && sc !== 'W' && SCOPE_ICON[sc] ? el('span', { class: 'scope-i', role: 'img', 'aria-label': SCOPE_NAME[sc], title: SCOPE_NAME[sc], text: SCOPE_ICON[sc] }) : null;
+// Sổ việc (#21: mỗi sổ một bot, danh sách do server gửi trong DATA.books = [{k, i, n}], sổ đầu tiên là sổ mặc định).
+// Server cũ chưa gửi books → coi như một sổ; sc lạ / trống → sổ mặc định.
+const BOOKS = () => (DATA && DATA.books && DATA.books.length ? DATA.books : [{ k: '', i: '💼', n: 'Công việc' }]);
+const bookOf = sc => { const bs = BOOKS(); return bs.some(b => b.k === sc) ? sc : bs[0].k; };
+const scopeOk = sc => !UI.scope || UI.scope === 'A' || !BOOKS().some(b => b.k === UI.scope) || bookOf(sc) === UI.scope;
+/** Icon nhỏ của sổ trước tiêu đề — việc của sổ mặc định không có gì (giữ gọn như cũ). */
+const scopeMark = sc => {
+  const bs = BOOKS(), k = bookOf(sc), b = bs.find(x => x.k === k);
+  return k !== bs[0].k && b ? el('span', { class: 'scope-i', role: 'img', 'aria-label': b.n, title: b.n, text: b.i }) : null;
+};
 const urgentMark = u => u ? el('span', { class: 'scope-i', role: 'img', 'aria-label': 'Gấp', title: 'Gấp', text: '🔴' }) : null;
 /** Ô tiêu đề dòng: 🔴 gấp + icon không gian (nếu có) rồi chữ. */
 const titleSpan = (title, sc, u) => { const m = [urgentMark(u), scopeMark(sc)].filter(Boolean); return m.length ? el('span', { class: 't' }, m, title) : el('span', { class: 't', text: title }); };
@@ -923,15 +928,15 @@ function drawOwn() {
     return b;
   }));
 }
-/** Dải chọn không gian Tất cả | 💼 n | 🏠 n | 👤 n (đếm việc OPEN theo chế độ người làm đang chọn, như /list). Ẩn ở tab Thống kê. */
+/** Dải chọn sổ Tất cả | 💼 n | 🏡 n | … (đếm việc OPEN theo chế độ người làm đang chọn, như /list). Ẩn ở tab Thống kê và khi chỉ có 1 sổ. */
 function drawScope() {
   const host = document.getElementById('scope');
   if (!host) return;
-  host.hidden = UI.tab === 'stats';
-  if (host.hidden || !DATA) return;
+  host.hidden = UI.tab === 'stats' || !DATA || BOOKS().length < 2;
+  if (host.hidden) return;
   const open = DATA.items.filter(isOpen).filter(i => UI.own === 'all' || (UI.own === 'deleg') === !!i.a);
-  const cnt = s => open.filter(i => (i.sc || 'W') === s).length;
-  const opts = [['A', 'Tất cả', 'Tất cả không gian']].concat(['W', 'H', 'P'].map(s => [s, SCOPE_ICON[s] + ' ' + cnt(s), SCOPE_NAME[s] + ' · ' + cnt(s) + ' việc']));
+  const cnt = s => open.filter(i => bookOf(i.sc) === s).length;
+  const opts = [['A', 'Tất cả', 'Mọi sổ']].concat(BOOKS().map(b => [b.k, b.i + ' ' + cnt(b.k), b.n + ' · ' + cnt(b.k) + ' việc']));
   host.replaceChildren(...opts.map(o => {
     const b = el('button', { type: 'button', 'aria-pressed': String((UI.scope || 'A') === o[0]), 'aria-label': o[2], title: o[2], text: o[1] });
     b.addEventListener('click', () => { UI.scope = o[0]; saveScope(o[0]); UI.limit = 40; render(); document.querySelector('.own.scope [aria-pressed="true"]').focus(); scrollTo(0, 0); });
