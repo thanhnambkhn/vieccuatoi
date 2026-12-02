@@ -161,8 +161,7 @@
   .own button { border: 1px solid var(--sep); background: var(--section); color: var(--sub); border-radius: 999px; min-height: 38px; padding: 5px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
   .own button[aria-pressed="true"] { background: var(--selected-bg); border-color: color-mix(in srgb, var(--accent) 35%, var(--section)); color: var(--selected-text); }
   .own .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--critical); margin-left: 6px; vertical-align: middle; }
-  /* Không gian: dải Tất cả | 💼 | 🏠 | 👤 (dưới dải người làm) + icon nhỏ trước tiêu đề việc 🏠/👤 */
-  .own.scope { margin-top: 6px; }
+  /* Icon nhỏ trước tiêu đề việc của sổ không mặc định */
   .scope-i { display: inline-block; margin-right: 5px; font-size: 12.5px; vertical-align: 1px; }
   .av { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; background: var(--person); color: #fff; font-size: 10.5px; font-weight: 700; line-height: 1; }
   .item .person-lead { width: 36px; }
@@ -242,7 +241,6 @@
       <button class="icon-btn" id="btnRefresh" type="button" aria-label="Làm mới" title="Làm mới"></button>
     </div>
     <div class="own" id="own" role="group" aria-label="Lọc theo người làm"></div>
-    <div class="own scope" id="scope" role="group" aria-label="Lọc theo sổ"></div>
     <div class="pull-status" id="pullStatus" role="status" hidden></div>
   </div>
   <main id="main"><div class="quiet load-status" role="status">Đang tải bảng việc…</div></main>
@@ -262,10 +260,8 @@ let DATA = API ? loadCache() : null;                                  // hiện 
 
 // ============================================================ tiện ích
 const DAY = 86400000, WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-const UI = { tab: 'week', range: 30, filter: 'ACTIVE', q: '', limit: 40, own: loadOwn(), scope: BOOK0 || loadScope() };
-/** Lọc theo không gian: A = tất cả · W 💼 công việc · H 🏠 gia đình · P 👤 cá nhân. Nhớ cho lần mở sau (mặc định: A). */
-function loadScope() { try { const v = localStorage.getItem('dash_scope_v1'); return v == null ? null : /^[a-z0-9]{1,6}$/.test(v) ? v : 'A'; } catch (e) { return null; } }
-function saveScope(v) { try { localStorage.setItem('dash_scope_v1', v); } catch (e) { /* bỏ qua */ } }
+const UI = { tab: 'week', range: 30, filter: 'ACTIVE', q: '', limit: 40, own: loadOwn(), scope: BOOK0 };
+/** Sổ việc do link mở từ bot quyết định (BOOK0 = sổ của bot đó); không có nút chọn sổ để khỏi nhầm. Link không có sổ / sổ lạ → sổ đầu (💼 Công việc). */
 /** Lọc theo người làm: mine = việc của tôi · deleg = việc đã giao · all = cả hai. Nhớ lựa chọn cho lần mở sau (mặc định: mine). */
 function loadOwn() { try { const v = localStorage.getItem('dash_own_v1'); return v === 'deleg' || v === 'all' ? v : 'mine'; } catch (e) { return 'mine'; } }
 function saveOwn(v) { try { localStorage.setItem('dash_own_v1', v); } catch (e) { /* bỏ qua */ } }
@@ -518,9 +514,9 @@ const who = i => i.a ? 'Giao ' + i.a + ' · ' : '';
 // Server cũ chưa gửi books → coi như một sổ; sc lạ / trống → sổ mặc định.
 const BOOKS = () => (DATA && DATA.books && DATA.books.length ? DATA.books : [{ k: '', i: '💼', n: 'Công việc' }]);
 const bookOf = sc => { const bs = BOOKS(); return bs.some(b => b.k === sc) ? sc : bs[0].k; };
-/** Chưa từng chọn sổ → mặc định sổ đầu (💼 Công việc), không gộp chung; muốn xem hết thì bấm "Tất cả". */
-const curScope = () => UI.scope == null ? BOOKS()[0].k : UI.scope;
-const scopeOk = sc => { const s = curScope(); return !s || s === 'A' || !BOOKS().some(b => b.k === s) || bookOf(sc) === s; };
+/** Sổ đang xem: sổ của bot mở bảng (BOOK0); không hợp lệ → sổ đầu. */
+const curScope = () => bookOf(UI.scope);
+const scopeOk = sc => bookOf(sc) === curScope();
 /** Icon nhỏ của sổ trước tiêu đề — việc của sổ mặc định không có gì (giữ gọn như cũ). */
 const scopeMark = sc => {
   const bs = BOOKS(), k = bookOf(sc), b = bs.find(x => x.k === k);
@@ -930,21 +926,6 @@ function drawOwn() {
     return b;
   }));
 }
-/** Dải chọn sổ Tất cả | 💼 n | 🏡 n | … (đếm việc OPEN theo chế độ người làm đang chọn, như /list). Ẩn ở tab Thống kê và khi chỉ có 1 sổ. */
-function drawScope() {
-  const host = document.getElementById('scope');
-  if (!host) return;
-  host.hidden = UI.tab === 'stats' || !DATA || BOOKS().length < 2;
-  if (host.hidden) return;
-  const open = DATA.items.filter(isOpen).filter(i => UI.own === 'all' || (UI.own === 'deleg') === !!i.a);
-  const cnt = s => open.filter(i => bookOf(i.sc) === s).length;
-  const opts = [['A', 'Tất cả', 'Mọi sổ']].concat(BOOKS().map(b => [b.k, b.i + ' ' + cnt(b.k), b.n + ' · ' + cnt(b.k) + ' việc']));
-  host.replaceChildren(...opts.map(o => {
-    const b = el('button', { type: 'button', 'aria-pressed': String(curScope() === o[0]), 'aria-label': o[2], title: o[2], text: o[1] });
-    b.addEventListener('click', () => { UI.scope = o[0]; saveScope(o[0]); UI.limit = 40; render(); document.querySelector('.own.scope [aria-pressed="true"]').focus(); scrollTo(0, 0); });
-    return b;
-  }));
-}
 function render() {
   const main = document.getElementById('main');
   document.querySelectorAll('.top .tabs button').forEach(b => {
@@ -955,7 +936,6 @@ function render() {
   main.setAttribute('role', 'tabpanel');
   main.setAttribute('aria-label', document.querySelector('.top [aria-selected="true"]').textContent);
   drawOwn();
-  drawScope();
   if (!DATA) {                                              // chưa có số liệu (trang riêng, lần mở đầu)
     setSubtitle('');
     main.replaceChildren(el('div', { class: 'quiet load-status' }, el('div', { role: 'status', text: LOADERR ? '⚠️ ' + LOADERR :
