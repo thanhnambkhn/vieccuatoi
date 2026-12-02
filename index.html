@@ -101,9 +101,9 @@
                               [icon loại] [trạng thái] · dòng phụ                  [đuôi]
      ○ canh ngang dòng đầu tiêu đề. Phần chữ là 1 nút (.open): chạm bất kỳ đâu trừ ○ → mở chi tiết, cả dòng sáng lên. */
   .item { display: flex; align-items: center; gap: 10px; padding: 10px 14px; min-height: 54px; position: relative; }
-  .item + .item::before { content: ""; position: absolute; top: 0; left: 52px; right: 0; border-top: .5px solid var(--sep); }
-  .item .lead { width: 28px; flex: none; display: grid; place-items: center; align-self: flex-start; margin-top: -4px; }
-  .item .lead-chk { width: 44px; margin: -12px -4px -12px -10px; }
+  .item + .item::before { content: ""; position: absolute; top: 0; left: 0; right: 0; border-top: .5px solid var(--sep); }
+  .item .lead { width: 28px; flex: none; display: grid; place-items: center; align-self: center; }
+  .item .lead-chk { width: 44px; margin: -12px -4px -12px -10px; }   /* cao 44px nhưng chỉ chiếm 20px của dòng (margin âm đối xứng) → ○ nằm giữa dòng theo chiều dọc */
   .item .person-lead { width: 36px; align-self: center; margin-top: 0; }
   .item .body { flex: 1; min-width: 0; }
   .item .t { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
@@ -155,7 +155,7 @@
   .badge { display: inline-flex; gap: 4px; align-items: center; font-size: 12.5px; color: var(--sub); white-space: nowrap; }
 
   /* Bộ lọc dạng chip + ô tìm */
-  /* Dải chọn: Của tôi | Đã giao | Tất cả (dưới tab, ẩn ở tab Thống kê) */
+  /* Dải chọn: Của tôi | Đã giao | Cả hai (dưới tab, ẩn ở tab Thống kê) */
   .own { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
   .own[hidden] { display: none; }
   .own button { border: 1px solid var(--sep); background: var(--section); color: var(--sub); border-radius: 999px; min-height: 38px; padding: 5px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
@@ -912,14 +912,14 @@ function renderAll(main) {
 }
 
 // ============================================================ khung chung
-/** Dải chọn Của tôi | Đã giao | Tất cả, đếm việc OPEN như /list. Ẩn ở tab Thống kê. */
+/** Dải chọn Của tôi | Đã giao | Cả hai (khác tab "Tất cả"), đếm việc OPEN như /list. Ẩn ở tab Thống kê. */
 function drawOwn() {
   const host = document.getElementById('own');
   host.hidden = UI.tab === 'stats';
   if (host.hidden || !DATA) return;
   const open = DATA.items.filter(isOpen).filter(i => scopeOk(i.sc)), dg = open.filter(i => i.a), late = dg.filter(isOverdue).length;
   const mine = open.length - dg.length;
-  host.replaceChildren(...[['mine', 'Của tôi · ' + mine], ['deleg', 'Đã giao · ' + dg.length], ['all', 'Tất cả']].map(o => {
+  host.replaceChildren(...[['mine', 'Của tôi · ' + mine], ['deleg', 'Đã giao · ' + dg.length], ['all', 'Cả hai']].map(o => {
     const b = el('button', { type: 'button', 'aria-pressed': String(UI.own === o[0]), text: o[1] });
     if (o[0] === 'deleg' && late) b.append(el('span', { class: 'dot', 'aria-label': late + ' việc trễ' }));
     b.addEventListener('click', () => { UI.own = o[0]; saveOwn(o[0]); UI.limit = 40; render(); document.querySelector('.own [aria-pressed="true"]').focus(); scrollTo(0, 0); });
