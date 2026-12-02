@@ -257,14 +257,14 @@
 
 <script>
 const _P = new URLSearchParams(location.search);
-const KEY = _P.get('k') || '', API = _P.get('a') || '';   // khóa + link /exec do bot gắn vào link mở trang
+const KEY = _P.get('k') || '', API = _P.get('a') || '', BOOK0 = /^[a-z0-9]{1,6}$/.test(_P.get('b') || '') ? _P.get('b') : '';   // khóa + link /exec do bot gắn vào link mở trang
 let DATA = API ? loadCache() : null;                                  // hiện ngay bản lần trước, rồi tải số liệu mới
 
 // ============================================================ tiện ích
 const DAY = 86400000, WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-const UI = { tab: 'week', range: 30, filter: 'ACTIVE', q: '', limit: 40, own: loadOwn(), scope: loadScope() };
+const UI = { tab: 'week', range: 30, filter: 'ACTIVE', q: '', limit: 40, own: loadOwn(), scope: BOOK0 || loadScope() };
 /** Lọc theo không gian: A = tất cả · W 💼 công việc · H 🏠 gia đình · P 👤 cá nhân. Nhớ cho lần mở sau (mặc định: A). */
-function loadScope() { try { const v = localStorage.getItem('dash_scope_v1'); return /^[a-z0-9]{1,6}$/.test(v || '') ? v : 'A'; } catch (e) { return 'A'; } }
+function loadScope() { try { const v = localStorage.getItem('dash_scope_v1'); return v == null ? null : /^[a-z0-9]{1,6}$/.test(v) ? v : 'A'; } catch (e) { return null; } }
 function saveScope(v) { try { localStorage.setItem('dash_scope_v1', v); } catch (e) { /* bỏ qua */ } }
 /** Lọc theo người làm: mine = việc của tôi · deleg = việc đã giao · all = cả hai. Nhớ lựa chọn cho lần mở sau (mặc định: mine). */
 function loadOwn() { try { const v = localStorage.getItem('dash_own_v1'); return v === 'deleg' || v === 'all' ? v : 'mine'; } catch (e) { return 'mine'; } }
@@ -518,7 +518,9 @@ const who = i => i.a ? 'Giao ' + i.a + ' · ' : '';
 // Server cũ chưa gửi books → coi như một sổ; sc lạ / trống → sổ mặc định.
 const BOOKS = () => (DATA && DATA.books && DATA.books.length ? DATA.books : [{ k: '', i: '💼', n: 'Công việc' }]);
 const bookOf = sc => { const bs = BOOKS(); return bs.some(b => b.k === sc) ? sc : bs[0].k; };
-const scopeOk = sc => !UI.scope || UI.scope === 'A' || !BOOKS().some(b => b.k === UI.scope) || bookOf(sc) === UI.scope;
+/** Chưa từng chọn sổ → mặc định sổ đầu (💼 Công việc), không gộp chung; muốn xem hết thì bấm "Tất cả". */
+const curScope = () => UI.scope == null ? BOOKS()[0].k : UI.scope;
+const scopeOk = sc => { const s = curScope(); return !s || s === 'A' || !BOOKS().some(b => b.k === s) || bookOf(sc) === s; };
 /** Icon nhỏ của sổ trước tiêu đề — việc của sổ mặc định không có gì (giữ gọn như cũ). */
 const scopeMark = sc => {
   const bs = BOOKS(), k = bookOf(sc), b = bs.find(x => x.k === k);
@@ -938,7 +940,7 @@ function drawScope() {
   const cnt = s => open.filter(i => bookOf(i.sc) === s).length;
   const opts = [['A', 'Tất cả', 'Mọi sổ']].concat(BOOKS().map(b => [b.k, b.i + ' ' + cnt(b.k), b.n + ' · ' + cnt(b.k) + ' việc']));
   host.replaceChildren(...opts.map(o => {
-    const b = el('button', { type: 'button', 'aria-pressed': String((UI.scope || 'A') === o[0]), 'aria-label': o[2], title: o[2], text: o[1] });
+    const b = el('button', { type: 'button', 'aria-pressed': String(curScope() === o[0]), 'aria-label': o[2], title: o[2], text: o[1] });
     b.addEventListener('click', () => { UI.scope = o[0]; saveScope(o[0]); UI.limit = 40; render(); document.querySelector('.own.scope [aria-pressed="true"]').focus(); scrollTo(0, 0); });
     return b;
   }));
