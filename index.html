@@ -28,6 +28,8 @@
     --good: #34c759; --good-text: #1d8a3b; --warning: #ff9500;
     --series-1: #2a78d6; --series-2: #eb6834; --grid: #e1e0d9; --axis: #c3c2b7;
     --shadow: 0 2px 10px rgba(25,25,40,.035);
+    /* Việc lặp (#22, prototype DashRepeat / DashWeekV2): xanh mòng két #0e7c86, chữ nhãn #0e6f78; "Hôm nay" ở tab Lặp lại #c93400 */
+    --repeat: #0e7c86; --repeat-text: #0e6f78; --today: #c93400;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
@@ -35,11 +37,13 @@
       --accent: #0a84ff; --sep: rgba(84,84,88,.55); --wash: rgba(118,118,128,.24); --header-text: #8e8e93;
       --event: #0a84ff; --task: #ff9f0a; --critical: #ff453a; --person: #a78bfa; --good: #30d158; --good-text: #30d158;
       --series-1: #3987e5; --series-2: #d95926; --grid: #2c2c2a; --axis: #383835; --shadow: none;
+      --repeat: #1aa6b3; --repeat-text: #5fd0da; --today: #ff9f0a;
     }
   }
   :root[data-theme="dark"] {
     --event: #0a84ff; --task: #ff9f0a; --critical: #ff453a; --person: #a78bfa; --good: #30d158; --good-text: #30d158;
     --series-1: #3987e5; --series-2: #d95926; --grid: #2c2c2a; --axis: #383835; --wash: rgba(118,118,128,.24); --shadow: none;
+    --repeat: #1aa6b3; --repeat-text: #5fd0da; --today: #ff9f0a;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--page); color: var(--text); overscroll-behavior-y: contain; }
@@ -62,7 +66,7 @@
     -webkit-backdrop-filter: saturate(1.8) blur(14px); backdrop-filter: saturate(1.8) blur(14px); }
   .top-row { display: flex; align-items: center; gap: 6px; }
   .top-row .tabs { flex: 1; min-width: 0; }
-  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; background: var(--wash); border-radius: 12px; padding: 3px; }
+  .tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; background: var(--wash); border-radius: 12px; padding: 3px; }
   .tabs button { border: 0; background: transparent; padding: 5px 0; border-radius: 9px; font-size: 13px; font-weight: 500; cursor: pointer; color: var(--sub); min-height: 34px; }
   .tabs button[aria-selected="true"] { background: var(--section); color: var(--text); font-weight: 600; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
   :root[data-theme="dark"] .tabs button:is([aria-selected="true"], [aria-pressed="true"]) { background: rgba(255,255,255,.16); box-shadow: none; }
@@ -70,11 +74,11 @@
 
   /* Dải tóm tắt: chỉ hiện mục có số khác 0 */
   .pills { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 14px 0; }
-  .pill { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; border-radius: 15px; font-size: 13px; font-weight: 500;
+  .pill { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 16px; font-size: 14px; font-weight: 500;   /* kích thước theo prototype #22 */
     background: var(--section); box-shadow: var(--shadow); color: var(--sub); }
   .pill b { font-size: 14px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
   .pill.crit { background: var(--section); color: var(--critical); } .pill.crit b { color: var(--critical); }
-  .pill.warn { background: color-mix(in srgb, var(--warning) 15%, var(--section)); color: color-mix(in srgb, var(--warning) 80%, var(--text)); }
+  .pill.warn { margin: 0; background: color-mix(in srgb, var(--warning) 15%, var(--section)); color: color-mix(in srgb, var(--warning) 80%, var(--text)); }
 
   /* Ô tóm tắt (tab Thống kê) */
   .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 4px 14px 0; }
@@ -156,11 +160,40 @@
 
   /* Bộ lọc dạng chip + ô tìm */
   /* Dải chọn: Của tôi | Đã giao | Cả hai (dưới tab, ẩn ở tab Thống kê) */
-  .own { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-  .own[hidden] { display: none; }
-  .own button { border: 1px solid var(--sep); background: var(--section); color: var(--sub); border-radius: 999px; min-height: 38px; padding: 5px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
-  .own button[aria-pressed="true"] { background: var(--selected-bg); border-color: color-mix(in srgb, var(--accent) 35%, var(--section)); color: var(--selected-text); }
-  .own .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--critical); margin-left: 6px; vertical-align: middle; }
+  /* ---- Tuần này V2 (Đợt C): chạm dòng → chọn → ✓ trượt ra bên phải; xong ngay + "Hoàn tác" 5 giây ---- */
+  .wk { position: relative; }
+  .wk + .wk::before { content: ""; position: absolute; top: 0; left: 0; right: 0; border-top: .5px solid var(--sep); }
+  .wk.sel { background: color-mix(in srgb, var(--accent) 7%, var(--section)); }
+  .wk .rb { display: flex; gap: 10px; align-items: stretch; width: 100%; border: 0; background: transparent; text-align: left; padding: 12px 14px; min-height: 64px; font: inherit; color: inherit; cursor: pointer; }
+  .wk.sel .rb { padding-right: 48px; }
+  .wk .rb:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 8px; }
+  .wk .wh { width: 44px; flex: none; display: flex; flex-direction: column; justify-content: center; font-variant-numeric: tabular-nums; }
+  .wk .wa { font-size: 16px; font-weight: 600; line-height: 1.2; } .wk .wb { font-size: 12.5px; color: var(--sub); margin-top: 1px; }
+  .wk .wa.late { color: var(--critical); font-size: 14px; } .wk .wa.sm { font-size: 12.5px; font-weight: 500; color: var(--sub); }
+  .wk .bar { width: 3px; border-radius: 2px; flex: none; background: var(--event); } .wk .bar.t { background: var(--task); } .wk .bar.l { background: var(--critical); }
+  .wk .mn { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+  .wk .tt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+  .wk.sel .tt { -webkit-line-clamp: unset; }
+  .wk.done .tt { text-decoration: line-through; color: var(--hint); }
+  .wk .mt { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 4px; font-size: 13px; color: var(--sub); align-items: center; }
+  .wk .mt .late { color: var(--critical); font-weight: 600; } .wk .mt .live { color: var(--event); font-weight: 600; }
+  .wk .mt .who { display: inline-flex; align-items: center; gap: 4px; }
+  .wk .nx { font-size: 13px; color: var(--repeat-text); margin-top: 4px; }
+  .wk .more-d { border: 0; background: transparent; color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; padding: 6px 0 0; align-self: flex-start; cursor: pointer; }
+  .wk .act { position: absolute; top: 0; right: 0; bottom: 0; width: 84px; display: flex; align-items: center; justify-content: flex-end; padding-right: 6px; box-sizing: border-box;
+    background: linear-gradient(to right, transparent, color-mix(in srgb, var(--accent) 6%, var(--section)) 50%, color-mix(in srgb, var(--accent) 7%, var(--section))); animation: wkin .18s ease-out; }
+  .wk .ok { width: 44px; height: 44px; border: 0; background: transparent; display: grid; place-items: center; padding: 0; cursor: pointer; }
+  .wk .ok span { width: 22px; height: 22px; border-radius: 50%; box-sizing: border-box; border: 1.5px solid var(--good-text); background: color-mix(in srgb, var(--section) 70%, transparent); display: grid; place-items: center; transition: background .12s; }
+  .wk .ok svg { width: 12px; height: 12px; stroke: var(--good-text); stroke-width: 2.6; transition: stroke .12s; }
+  .wk .ok:active span { background: var(--good-text); } .wk .ok:active svg { stroke: #fff; }
+  @keyframes wkin { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+  .pills { align-items: center; }
+  .pill.btn { border: 0; cursor: pointer; font-family: inherit; background: var(--section); color: var(--text); box-shadow: var(--shadow); }
+  .pill.btn .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--critical); }
+  .pill.btn .lt { color: var(--critical); } .pill.btn .i { width: 12px; height: 12px; stroke: var(--hint); stroke-width: 2.4; }
+  .toast.undo { display: flex; align-items: center; gap: 14px; padding: 6px 6px 6px 18px; white-space: nowrap; max-width: calc(100% - 24px); }
+  .toast.undo span { overflow: hidden; text-overflow: ellipsis; }
+  .toast.undo button { border: 0; background: transparent; color: #64b5ff; font-weight: 600; font-size: 14.5px; font-family: inherit; height: 36px; padding: 0 12px; cursor: pointer; flex: none; }
   /* Icon nhỏ trước tiêu đề việc của sổ không mặc định */
   .scope-i { display: inline-block; margin-right: 5px; font-size: 12.5px; vertical-align: 1px; }
   .av { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; background: var(--person); color: #fff; font-size: 10.5px; font-weight: 700; line-height: 1; }
@@ -227,6 +260,41 @@
   @keyframes reload-spin { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .icon-btn:disabled svg { animation: none; } }
   .warn { margin: 10px 14px 0; padding: 10px 12px; border-radius: 13px; background: var(--section); font-size: 13px; color: var(--sub); }
+
+  /* ===== Việc lặp (#22) — giá trị lấy từ docs/prototype/DashRepeat.dc.html và DashWeekV2.dc.html ===== */
+  /* Nhãn "🔁 T4 hàng tuần" trên dòng Tuần này (.tg.rp của prototype) */
+  .rtag { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px 0 6px; border-radius: 11px; font-size: 12.5px; font-weight: 600;
+    background: color-mix(in srgb, var(--repeat) 12%, transparent); color: var(--repeat-text); white-space: nowrap; vertical-align: middle; }
+  .rtag svg { width: 13px; height: 13px; stroke-width: 2.4; }
+  .meta > .rtag + span::before { content: none; }
+  /* Dòng chuỗi (tab Lặp lại, mục "Lặp lại sắp tới") */
+  .rp-row { display: flex; gap: 12px; align-items: center; width: 100%; padding: 12px 14px 12px 16px; border: 0; border-top: .5px solid var(--sep);
+    background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .rp-wrap:first-child > .rp-row, .rp-row:first-child { border-top: 0; }
+  .rp-wrap.open { background: var(--selected-bg); }
+  .rp-ti { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; flex: none; background: var(--repeat); color: #fff; }
+  .rp-ti svg { width: 17px; height: 17px; }
+  .rp-ti.paused { background: var(--hint); }
+  .rp-bd { flex: 1; min-width: 0; }
+  .rp-t { font-size: 15.5px; line-height: 1.35; font-weight: 500; overflow-wrap: anywhere; }
+  .rp-wrap.paused .rp-t { color: var(--sub); }
+  .rp-s { font-size: 13.5px; color: var(--sub); margin-top: 2px; }
+  .rp-tl { flex: none; font-size: 13.5px; color: var(--sub); text-align: right; font-variant-numeric: tabular-nums; line-height: 1.35; }
+  .rp-tl .now { color: var(--today); font-weight: 600; }
+  .rp-ds { display: flex; gap: 4px; margin-top: 6px; align-items: center; }
+  .rp-d { width: 11px; height: 11px; border-radius: 50%; box-sizing: border-box; display: inline-block; flex: none; }
+  .rp-d.ok { background: var(--good-text); } .rp-d.late { background: var(--warning); } .rp-d.miss { background: var(--critical); }
+  .rp-d.nx { border: 2px solid var(--hint); }
+  .rp-ds .lbl { font-size: 12.5px; color: var(--sub); margin-left: 4px; }
+  .rp-more { padding: 2px 16px 14px 58px; }
+  .rp-more h4 { font-size: 13px; font-weight: 600; color: var(--sub); text-transform: uppercase; letter-spacing: .03em; margin: 6px 0; }
+  .rp-up { display: grid; grid-template-columns: 70px 1fr; row-gap: 5px; font-size: 14px; }
+  .rp-up .dd { color: var(--sub); font-variant-numeric: tabular-nums; }
+  .rp-acts { display: flex; gap: 8px; margin-top: 12px; }
+  .rp-ab { flex: 1; height: 40px; border: 0; border-radius: 10px; background: var(--wash); color: var(--accent); font-size: 14px; font-weight: 600; cursor: pointer; }
+  .rp-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 14px 22px 0; font-size: 12.5px; color: var(--sub); }
+  .rp-legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .rp-help { font-size: 13px; color: var(--sub); padding: 10px 22px 0; line-height: 1.45; }
 </style>
 </head>
 <body>
@@ -237,10 +305,10 @@
         <button type="button" role="tab" data-tab="week" aria-selected="true">Tuần này</button>
         <button type="button" role="tab" data-tab="stats" aria-selected="false">Thống kê</button>
         <button type="button" role="tab" data-tab="all" aria-selected="false">Tất cả</button>
+        <button type="button" role="tab" data-tab="repeat" aria-selected="false">Lặp lại</button>
       </div>
       <button class="icon-btn" id="btnRefresh" type="button" aria-label="Làm mới" title="Làm mới"></button>
     </div>
-    <div class="own" id="own" role="group" aria-label="Lọc theo người làm"></div>
     <div class="pull-status" id="pullStatus" role="status" hidden></div>
   </div>
   <main id="main"><div class="quiet load-status" role="status">Đang tải bảng việc…</div></main>
@@ -260,11 +328,11 @@ let DATA = API ? loadCache() : null;                                  // hiện 
 
 // ============================================================ tiện ích
 const DAY = 86400000, WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-const UI = { tab: 'week', range: 30, filter: 'ACTIVE', q: '', limit: 40, own: loadOwn(), scope: BOOK0 };
+// rpOpen: chuỗi đang mở ở tab Lặp lại · deleg: tab Tuần này đang xem "Đã giao" (KHÔNG nhớ — mỗi lần mở luôn về "Của tôi") ·
+// sel: dòng tuần đang chọn (✓ hiện ra) · done: việc vừa bấm xong, chờ hoàn tác → { ref: { row, over, sec, pos, next } }
+const UI = { tab: 'week', range: 30, filter: 'ACTIVE', q: '', limit: 40, deleg: false, scope: BOOK0, rpOpen: null, sel: null, done: {} };
 /** Sổ việc do link mở từ bot quyết định (BOOK0 = sổ của bot đó); không có nút chọn sổ để khỏi nhầm. Link không có sổ / sổ lạ → sổ đầu (💼 Công việc). */
-/** Lọc theo người làm: mine = việc của tôi · deleg = việc đã giao · all = cả hai. Nhớ lựa chọn cho lần mở sau (mặc định: mine). */
-function loadOwn() { try { const v = localStorage.getItem('dash_own_v1'); return v === 'deleg' || v === 'all' ? v : 'mine'; } catch (e) { return 'mine'; } }
-function saveOwn(v) { try { localStorage.setItem('dash_own_v1', v); } catch (e) { /* bỏ qua */ } }
+// Đợt C: bỏ hàng chọn Của tôi | Đã giao | Cả hai và khóa localStorage 'dash_own_v1' (máy cũ còn khóa này thì bị bỏ qua, không ảnh hưởng).
 const pad = n => (n < 10 ? '0' : '') + n;
 const off = () => DATA.tzOffsetMin * 60000;
 const dayIdx = ms => Math.floor((ms + off()) / DAY);                 // số ngày theo giờ VN
@@ -302,6 +370,8 @@ const PATHS = {
   chev: '<path d="m9 6 6 6-6 6"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
   alert: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.5"/>',
+  repeat: '<path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h16"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/>',
+  pause: '<path d="M9 6v12M15 6v12"/>',
 };
 function svgi(name) { const x = sv('svg', { class: 'i', viewBox: '0 0 24 24', 'aria-hidden': 'true' }); x.innerHTML = PATHS[name] || ''; return x; }
 const tile = (name, cls) => el('span', { class: 'tile ' + (cls || ''), 'aria-hidden': 'true' }, svgi(name));
@@ -450,6 +520,7 @@ function server(op, ref, force) {
   return new Promise((res, rej) => {
     const r = google.script.run.withSuccessHandler(s => res(JSON.parse(s))).withFailureHandler(rej);
     if (op === 'done') r.dashMarkDone(KEY, ref);
+    else if (op === 'undo') r.dashUndo(KEY, ref);
     else if (op === 'details') r.dashItemDetails(KEY, ref);
     else r.dashData(KEY, force);
   });
@@ -474,7 +545,7 @@ function refresh(silent, force) {
   if (!canCall()) return toast('Bản xem thử');
   setBusy(true);
   return loadDashboardData(force)
-    .then(d => { DATA = d; saveCache(d); LOADERR = ''; setBusy(false); render(); if (!silent) toast('Đã cập nhật'); })
+    .then(d => { DATA = d; UI.done = {}; UI.sel = null; saveCache(d); LOADERR = ''; setBusy(false); render(); if (!silent) toast('Đã cập nhật'); })
     .catch(e => { setBusy(false); if (!DATA) { LOADERR = errMsg(e); render(); } else if (!silent) toast('Lỗi: ' + errMsg(e)); });
 }
 /** Vòng tròn ✓: chạm 1 lần → chuyển xanh "Xong?", chạm lần 2 trong 3 giây → đánh dấu xong. */
@@ -526,8 +597,10 @@ const urgentMark = u => u ? el('span', { class: 'scope-i', role: 'img', 'aria-la
 /** Ô tiêu đề dòng: 🔴 gấp + icon không gian (nếu có) rồi chữ. */
 const titleSpan = (title, sc, u) => { const m = [urgentMark(u), scopeMark(sc)].filter(Boolean); return m.length ? el('span', { class: 't' }, m, title) : el('span', { class: 't', text: title }); };
 const urgentFirst = (a, b) => (b.u || 0) - (a.u || 0);
-const ownItem = i => (UI.own === 'all' || (UI.own === 'deleg') === !!i.a) && scopeOk(i.sc);            // việc (trong Sheet) có hợp bộ lọc không
-const ownRow = r => (UI.own === 'all' || (UI.own === 'deleg') === !!parseWho(r).who) && scopeOk(r.sc);  // dòng tuần (lịch/Google Tasks không có người → của tôi)
+const ownItem = i => (!!UI.deleg === !!i.a) && scopeOk(i.sc);            // (chỉ tab Tuần này) việc trong Sheet có thuộc "Của tôi" / "Đã giao" đang xem không
+const ownRow = r => (!!UI.deleg === !!parseWho(r).who) && scopeOk(r.sc);  // dòng tuần (lịch/Google Tasks không có người → của tôi)
+/** Sổ đang xem có bật giao việc (features.delegate)? Server mới gửi books[].d; server cũ không gửi → ẩn chip "Đã giao". */
+const delegOn = () => { const b = BOOKS().find(x => x.k === curScope()); return !!(b && b.d); };
 const avatar = name => el('span', { class: 'av', 'aria-hidden': 'true', text: (String(name).trim()[0] || '?').toUpperCase() });                     // việc đã giao cho nhân viên
 function isOverdue(i) {
   if (i.st !== 'OPEN' || i.ty !== 'TASK' || !i.d) return false;
@@ -571,35 +644,103 @@ function parseWho(r) {
   return m ? { who: m[1], title: m[2] } : { who: '', title: r.title };
 }
 
-/** Dòng lịch/việc của tab Tuần này (kiểu Reminders): ○ hoặc biểu tượng · tiêu đề · dòng phụ (trạng thái, giờ, ngày, người nhận). */
-function weekRow(r, over, dayLabel) {
-  const w = parseWho(r), isEv = r.kind === 'event';
+// ---- Tuần này V2 (Đợt C): chạm dòng → chọn (mở hết tiêu đề, ✓ trượt ra bên phải, tự thu sau 6 giây) → bấm ✓ = xong NGAY (gạch ngang)
+// + toast "Hoàn tác" 5 giây. Server chạy nền (op done); hoàn tác gọi op undo. Việc vừa xong giữ lại dưới dạng "bóng" (UI.done) vì tuần mới
+// do server trả về không còn dòng đó — bóng mất khi bấm làm mới.
+const dmOf = ms => { const d = dayDate(dayIdx(ms)); return pad(d.getUTCDate()) + '/' + pad(d.getUTCMonth() + 1); };
+let selTimer = 0, undoTimer = 0;
+const rowKey = r => r.ref || 'd:' + (r.det || r.title + '|' + r.time);
+const isDoneRow = r => !!(r.ref && UI.done[r.ref] && !UI.done[r.ref].undo);       // đã bấm xong (chưa hoàn tác)
+function setSel(key) {
+  clearTimeout(selTimer); UI.sel = key;
+  if (key) selTimer = setTimeout(() => { UI.sel = null; render(); }, 6000);
+  render();
+}
+function hideUndo() { clearTimeout(undoTimer); const x = document.getElementById('undoToast'); if (x) x.remove(); }
+function showUndo(ref, title) {
+  hideUndo();
+  const t = title.length > 26 ? title.slice(0, 24) + '…' : title;
+  document.body.appendChild(el('div', { class: 'toast undo', id: 'undoToast', role: 'status' },
+    el('span', { text: 'Đã xong · ' + t }), el('button', { type: 'button', text: 'Hoàn tác', onclick: () => wkUndo(ref) })));
+  undoTimer = setTimeout(hideUndo, 5000);
+}
+/** Bấm ✓: xong ngay trên màn hình, gửi server ở nền; lỗi → trả dòng về như cũ + báo lỗi. */
+function wkDone(r, over, sec, pos, title) {
+  if (!canCall()) return toast('Bản xem thử');
+  clearTimeout(selTimer); UI.sel = null;
+  const g = UI.done[r.ref] = { row: r, over: over, sec: sec, pos: pos };
+  render(); showUndo(r.ref, title);
+  g.p = server('done', r.ref).then(d => { DATA = d; saveCache(d); render(); })
+    .catch(e => { delete UI.done[r.ref]; hideUndo(); render(); toast('Lỗi: ' + errMsg(e)); });
+}
+/** Hoàn tác: dòng hiện lại ngay; chờ lệnh "xong" chạy xong (nếu còn đang chạy) rồi mới gửi undo để hai lệnh không đảo thứ tự. */
+function wkUndo(ref) {
+  const g = UI.done[ref]; hideUndo();
+  if (!g) return;
+  g.undo = true; render();
+  g.p.then(() => server('undo', ref)).then(d => { DATA = d; saveCache(d); delete UI.done[ref]; render(); })
+    .catch(e => { g.undo = false; render(); toast('Không hoàn tác được: ' + errMsg(e)); });
+}
+/** Thêm lại các dòng vừa bấm xong (không còn trong số liệu mới) vào đúng khu / vị trí cũ. */
+function withGhosts(rows, sec) {
+  const out = rows.slice();
+  Object.keys(UI.done).forEach(ref => {
+    const g = UI.done[ref];
+    if (g.sec === sec && !out.some(r => r.ref === ref)) out.splice(Math.min(g.pos, out.length), 0, g.row);
+  });
+  return out;
+}
+
+/**
+ * Dòng lịch/việc của tab Tuần này (V2). Cột giờ (giờ bắt đầu / kết thúc hoặc "Hạn") · vạch màu (lịch xanh, việc cam, trễ đỏ) ·
+ * tiêu đề tối đa 3 dòng (mở hết khi chọn) + dòng phụ (nhãn lặp, ghi chú, người nhận). Lịch Google không có ✓.
+ * @param {number} pos vị trí trong khu (để đặt lại dòng đã xong); sec = khu: 'over' | 'd<k>' | 'nd'
+ */
+function weekRow(r, over, dayLabel, sec, pos) {
+  const w = parseWho(r), isEv = r.kind === 'event', key = rowKey(r);
   const note = (r.note || '').replace(/^\(|\)$/g, '');
-  const source = DATA.items.find(i => i.id === r.ref);
-  const daysLate = source && source.d ? Math.max(0, dayIdx(DATA.now) - dayIdx(source.d)) : 0;
-  const status = over ? (daysLate ? 'Trễ ' + daysLate + ' ngày' : 'Quá hạn') : '';
-  const timing = over ? (source && source.d ? 'Hạn ' + (source.ht ? fmtDT(source.d) : fmtDay(dayIdx(source.d))) : note)
-    : (isEv ? '' : 'Hạn ') + (r.time || 'Cả ngày');
+  const detId = (r.ref && r.ref.indexOf('g:') !== 0 ? r.ref : '') || r.det || '';
+  const source = DATA.items.find(i => i.id === detId);
+  const done = isDoneRow(r), sel = UI.sel === key && !done;
   const live = /đang diễn ra/i.test(note);
-  const open = () => source ? showItemDetails(source.id, w.title)
-    : showDetails(w.title, [dayLabel, status, timing, note, w.who ? 'Người nhận: ' + w.who : ''].filter(Boolean).join('\n'));
-  const meta = el('span', { class: 's meta' },
-    status ? el('span', { class: 'late', text: status }) : null,
-    el('span', { class: isEv ? 'meeting' : '', text: timing }),
-    isEv && dayLabel ? el('span', { text: dayLabel }) : null,
-    w.who ? el('span', { class: 'who' }, avatar(w.who), w.who) : null,
-    live ? el('span', { class: 'live', text: 'Đang diễn ra' }) :
-      (!over && note && !/^trong ngày$/i.test(note) ? el('span', { text: note }) : null));
-  // Đầu dòng: ○ nếu đánh dấu xong được, ngược lại biểu tượng lịch/việc (lịch Google không có ○)
-  const lead = r.ref ? el('div', { class: 'lead lead-chk' }, check(r.ref, meta))
-    : el('div', { class: 'lead' }, tile(isEv ? 'cal' : 'task', isEv ? 'event' : 'task'));
-  return el('div', { class: 'item row tap ' + (over ? 'over ' : '') + (isEv ? 'event' : 'task') }, lead,
-    el('button', { type: 'button', class: 'body open', 'aria-haspopup': 'dialog', onclick: open },
-      titleSpan(w.title, r.sc, r.u), meta));
+  let a, b = '', aCls = 'wa';
+  if (over) { a = 'Trễ'; aCls += ' late'; b = source && source.d ? dmOf(source.d) : ''; }
+  else if (isEv) { if (r.time === 'Cả ngày') { a = 'Cả ngày'; aCls += ' sm'; } else { const p = String(r.time).split('–'); a = p[0]; b = p[1] || ''; } }
+  else if (r.time === 'noDue') { a = 'Chưa'; b = 'có hạn'; aCls += ' sm'; }
+  else if (r.time) { a = r.time; b = 'Hạn'; }
+  else { a = 'Cả ngày'; aCls += ' sm'; }
+  const ser = source && source.sr ? seriesOf(source.sr) : null;       // việc lặp → nhãn "🔁 T4 hàng tuần"
+  const overNote = over ? (source && source.d ? (source.ht ? 'hạn ' + hmOf(source.d) : '') : note) : (live || /^trong ngày$/i.test(note) ? '' : note);
+  const meta = el('div', { class: 'mt' },
+    ser ? repeatTag(ser.rs) : null,
+    overNote ? el('span', { text: overNote }) : null,
+    live ? el('span', { class: 'live', text: 'Đang diễn ra' }) : null,
+    w.who ? el('span', { class: 'who' }, avatar(w.who), w.who) : null);
+  // Việc lặp vừa xong: server đã tạo sẵn lần tới
+  let nxt = null;
+  if (done && source && source.sr) {
+    const n = DATA.items.filter(i => i.sr === source.sr && i.id !== source.id && i.st === 'OPEN' && i.d).sort((x, y) => x.d - y.d)[0];
+    if (n) nxt = el('div', { class: 'nx', text: '↻ Lần tới ' + fmtDay(dayIdx(n.d)) + ' · đã tạo sẵn' });
+  }
+  const open = () => detId ? showItemDetails(detId, w.title)
+    : showDetails(w.title, [dayLabel, over ? 'Quá hạn' : '', a + (b ? ' – ' + b : ''), note, w.who ? 'Người nhận: ' + w.who : ''].filter(Boolean).join('\n'));
+  const canDone = !!r.ref && !done && sel;
+  return el('div', { class: 'wk ' + (sel ? 'sel ' : '') + (done ? 'done' : ''), 'data-key': key },
+    el('button', { type: 'button', class: 'rb', 'aria-expanded': String(sel), disabled: done ? '' : null, onclick: () => setSel(sel ? null : key) },
+      el('div', { class: 'wh' }, el('div', { class: aCls, text: a }), b ? el('div', { class: 'wb', text: b }) : null),
+      el('i', { class: 'bar' + (isEv ? '' : over ? ' l' : ' t') }),
+      el('div', { class: 'mn' }, el('div', { class: 'tt' }, urgentMark(r.u), scopeMark(r.sc), w.title), meta, nxt,
+        sel ? el('span', { class: 'more-d', role: 'link', tabindex: '0', text: 'Xem chi tiết ›',
+          onclick: ev => { ev.stopPropagation(); open(); },
+          onkeydown: ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ev.stopPropagation(); open(); } } }) : null)),
+    canDone ? el('div', { class: 'act' }, el('button', { type: 'button', class: 'ok', 'aria-label': 'Đánh dấu xong', onclick: () => wkDone(r, over, sec, pos, w.title) },
+      el('span', {}, svgi('check')))) : null);
 }
 
 /** Chế độ "Đã giao": gom theo người, người có việc trễ lên đầu, mỗi việc bấm ✓ để ghi nhận đã xong. */
 function renderDelegated(main) {
+  main.append(el('div', { class: 'pills' }, el('button', { class: 'pill btn', type: 'button', onclick: () => { UI.deleg = false; render(); scrollTo(0, 0); } },
+    el('span', { style: 'display:inline-flex;transform:scaleX(-1)', 'aria-hidden': 'true' }, svgi('chev')), el('b', { text: 'Của tôi' }))));
   const open = DATA.items.filter(i => i.a && isOpen(i) && scopeOk(i.sc));
   const by = {};
   open.forEach(i => i.a.split(', ').forEach(n => (by[n] = by[n] || []).push(i)));
@@ -624,26 +765,33 @@ function renderDelegated(main) {
  * Chế độ "Đã giao" dùng bố cục gom theo người (renderDelegated).
  */
 function renderWeek(main) {
-  if (UI.own === 'deleg') return renderDelegated(main);
+  if (UI.deleg) return renderDelegated(main);
   const W = DATA.week, items = DATA.items, today = dayIdx(DATA.now);
   const open = items.filter(isActiveOpen).filter(ownItem);
   const dueToday = open.filter(i => i.ty === 'TASK' && i.d && dayIdx(i.d) === today && !isOverdue(i)).length;
   const drafts = items.filter(i => i.st === 'DRAFT').filter(ownItem);
-  const overdue = W.overdue.filter(ownRow);
-  const nOver = overdue.length;
+  const overdue = withGhosts(W.overdue.filter(ownRow), 'over');
+  const nOver = overdue.filter(r => !isDoneRow(r)).length;
 
-  // Dải tóm tắt: chỉ hiện mục có việc (không chiếm chỗ bằng số 0)
+  // Dải tóm tắt: chỉ hiện mục có việc (không chiếm chỗ bằng số 0). Chip "Đã giao · n · k trễ" chỉ ở sổ bật giao việc.
   const pills = [];
+  if (nOver) pills.push(el('span', { class: 'pill crit' }, el('b', { text: nf(nOver) }), 'quá hạn'));
   if (dueToday) pills.push(el('span', { class: 'pill' }, el('b', { text: nf(dueToday) }), 'hạn nay'));
   if (drafts.length) pills.push(el('span', { class: 'pill warn' }, el('b', { text: nf(drafts.length) }), 'nháp'));
+  if (delegOn()) {
+    const dg = DATA.items.filter(i => i.a && isOpen(i) && scopeOk(i.sc)), late = dg.filter(isOverdue).length;
+    pills.push(el('button', { class: 'pill btn', type: 'button', onclick: () => { UI.deleg = true; UI.sel = null; render(); scrollTo(0, 0); } },
+      el('b', { text: 'Đã giao · ' + nf(dg.length) }), late ? el('i', { class: 'dot', 'aria-hidden': 'true' }) : null,
+      late ? el('span', { class: 'lt', text: late + ' trễ' }) : null, svgi('chev')));
+  }
   if (pills.length) main.append(el('div', { class: 'pills' }, pills));
 
-  if (nOver) {
-    main.append(secH('Quá hạn', nOver, null, 'crit'), el('div', { class: 'sec' }, overdue.map(r => weekRow(r, true))));
+  if (overdue.length) {
+    main.append(secH('Quá hạn', nOver, null, 'crit'), el('div', { class: 'sec' }, overdue.map((r, n) => weekRow(r, true, '', 'over', n))));
   }
   const emptyDays = [];
   W.days.forEach((d0, k) => {
-    const d = { label: d0.label, rows: d0.rows.filter(ownRow) };
+    const d = { label: d0.label, rows: withGhosts(d0.rows.filter(ownRow), 'd' + k) };
     const parts = d.label.replace('Hôm nay · ', '').split(' ');
     const wd = parts[0], dm = parts[1] || '';
     if (!d.rows.length && k > 0) { emptyDays.push(wd + ' ' + dm); return; }
@@ -653,7 +801,7 @@ function renderWeek(main) {
     const countTxt = [nEvents ? nEvents + ' lịch' : '', nTasks ? nTasks + ' việc' : ''].filter(Boolean).join(' · ');
     main.append(el('div', { class: 'sec-h' }, el('span', { class: 'nm', text: name }), el('span', { class: 'dt', text: dateTxt }),
       countTxt ? el('span', { class: 'cnt', text: countTxt }) : null));
-    main.append(d.rows.length ? el('div', { class: 'sec' }, d.rows.map(r => weekRow(r, false, d.label)))
+    main.append(d.rows.length ? el('div', { class: 'sec' }, d.rows.map((r, n) => weekRow(r, false, d.label, 'd' + k, n)))
       : el('div', { class: 'sec' }, el('div', { class: 'today-empty' }, tile('cal', 'event'),
         el('div', {}, el('strong', { text: 'Không có việc đến hạn hôm nay' }),
           el('p', { text: nOver ? nOver + ' việc quá hạn đang được hiển thị phía trên.' : 'Chưa có công việc hoặc lịch hẹn trong ngày.' })))));
@@ -663,10 +811,21 @@ function renderWeek(main) {
   tail.push(W.range.replace(' → ', ' – ') + ' · ' + W.nEvents + ' lịch · ' + W.nTasks + ' việc');
   main.append(el('div', { class: 'quiet', text: tail.join('\n'), style: 'white-space:pre-line' }));
 
+  // Việc lặp có lần tới rơi ngoài tuần này (lần lặp chỉ hiện ở các ngày khi đến kỳ)
+  const weekEnd = today + W.days.length;
+  const later = seriesHere().filter(s => s.st === 'RUN' && s.next && dayIdx(s.next) >= weekEnd).sort((a, b) => a.next - b.next);
+  if (later.length) {
+    main.append(secH('Lặp lại sắp tới · ngoài tuần', null, null, 'small'),
+      el('div', { class: 'sec' }, later.slice(0, 8).map(s => seriesRow(s, { compact: true }))),
+      el('div', { class: 'sec-f', text: 'Lần lặp chỉ hiện khi đến kỳ. Xem cả chuỗi ở tab Lặp lại.' }));
+  }
+
   const noDue = open.filter(i => !i.d).sort((a, b) => urgentFirst(a, b) || (b.c || 0) - (a.c || 0));
-  if (noDue.length) {
+  // "Chưa có hạn" cũng dùng kiểu V2: giả lập dòng tuần (cột giờ ghi "Chưa có hạn", dòng phụ = nguồn + lúc nhận)
+  const ndRows = withGhosts(noDue.slice(0, 10).map(i => ({ kind: 'task', time: 'noDue', title: i.t, who: i.a || '', note: [i.src, i.c ? 'nhận ' + fmtDT(i.c) : ''].filter(Boolean).join(' · '), ref: i.id, det: '', sc: i.sc, u: i.u })), 'nd');
+  if (ndRows.length) {
     main.append(secH('Chưa có hạn', noDue.length, null, 'small'),
-      el('div', { class: 'sec' }, noDue.slice(0, 10).map(i => item({ ref: i.id, detailRef: i.id, title: i.t, sc: i.sc, u: i.u, sub: who(i) + [i.src, i.c ? 'nhận ' + fmtDT(i.c) : ''].filter(Boolean).join(' · ') }))),
+      el('div', { class: 'sec' }, ndRows.map((r, n) => weekRow(r, false, '', 'nd', n))),
       el('div', { class: 'sec-f', text: (noDue.length > 10 ? '… và ' + (noDue.length - 10) + ' việc khác (xem tab Tất cả). ' : '') + 'Đặt hạn: reply thẻ việc trong chat, ví dụ "16h thứ 5".' }));
   }
   if (drafts.length) {
@@ -685,6 +844,86 @@ function renderWeek(main) {
       el('div', { class: 'sec-f', text: 'Ghi biên bản mới: gõ /note trong chat.' }));
   }
   (W.warn || []).forEach(s => main.append(el('div', { class: 'warn', text: '⚠️ ' + s })));
+}
+
+// ============================================================ TAB 4: Lặp lại (#22)
+/** Chuỗi lặp (DATA.series, server tính sẵn — xem dashSeries_ ở 17_Repeat.gs). Server cũ chưa có → []. */
+const seriesAll = () => (DATA && DATA.series) || [];
+const seriesHere = () => seriesAll().filter(s => scopeOk(s.sc));
+const seriesOf = id => seriesAll().find(s => s.id === id) || null;
+const hmOf = ms => { const d = new Date(ms + off()); return pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()); };
+const hmShort = ms => { const d = new Date(ms + off()); return d.getUTCHours() + ':' + pad(d.getUTCMinutes()); };
+function repeatTag(text) { return el('span', { class: 'rtag' }, svgi('repeat'), text); }
+const DOT_LABEL = { ok: 'đúng hạn', late: 'trễ', miss: 'lỡ', nx: 'lần tới' };
+/** Dòng phụ: "Thứ 4 hàng tuần · 17:45–18:15" · "Ngày 23 hàng tháng · nhắc trước 2 ngày". */
+function seriesSub(s) {
+  return [s.rule, s.time ? s.time + (s.end ? '–' + s.end : '') : '', s.lead ? 'nhắc trước ' + s.lead : ''].filter(Boolean).join(' · ');
+}
+/** Ô bên phải: "Hôm nay / 17:45" (màu nổi) hoặc "T4 / 23/12". */
+function seriesTail(s) {
+  if (!s.next) return el('div', { class: 'rp-tl', text: s.st === 'PAUSED' ? '' : '—' });
+  const di = dayIdx(s.next), d = dayDate(di);
+  if (di === dayIdx(DATA.now)) return el('div', { class: 'rp-tl' }, el('span', { class: 'now', text: 'Hôm nay' }), el('br'), s.nh ? hmOf(s.next) : 'Cả ngày');
+  return el('div', { class: 'rp-tl' }, WD[d.getUTCDay()], el('br'), pad(d.getUTCDate()) + '/' + pad(d.getUTCMonth() + 1));
+}
+/** Chấm lịch sử (Task): ≤ 6 trạng thái gần nhất + "k/n đúng hạn". */
+function seriesDots(s) {
+  if (!s.h || !s.h.length) return null;
+  const desc = s.h.map(k => DOT_LABEL[k]).join(', ');
+  return el('div', { class: 'rp-ds', role: 'img', 'aria-label': 'Các lần gần nhất: ' + desc },
+    s.h.map(k => el('i', { class: 'rp-d ' + k, 'aria-hidden': 'true' })),
+    s.n ? el('span', { class: 'lbl', 'aria-hidden': 'true', text: s.ok + '/' + s.n + ' đúng hạn' }) : null);
+}
+/** "Sửa trong chat": về lại khung chat của bot (đóng Mini App); mở bằng trình duyệt thì hướng dẫn. Dashboard đợt này chỉ đọc. */
+function editInChat() {
+  const w = window.Telegram && window.Telegram.WebApp;
+  if (w && w.initData) { try { w.close(); return; } catch (e) { /* rơi xuống hướng dẫn */ } }
+  toast('Mở bot, gõ /lap rồi chọn chuỗi để sửa.');
+}
+/**
+ * Một chuỗi. Chạm → mở (mỗi lúc một chuỗi): 3 lần tới (ngày bị dời có lý do, còn lại mốc nhắc đầu tiên) + nút "Sửa trong chat".
+ * o.compact: dòng gọn ở Tuần này (không chấm, không mở được — chạm chuyển sang tab Lặp lại).
+ */
+function seriesRow(s, o) {
+  o = o || {};
+  const paused = s.st === 'PAUSED', isOpenRow = !o.compact && UI.rpOpen === s.id;
+  const body = el('div', { class: 'rp-bd' }, el('div', { class: 'rp-t', text: s.t }),
+    el('div', { class: 'rp-s', text: o.compact ? s.rs : seriesSub(s) }), o.compact || paused ? null : seriesDots(s));
+  const row = el('button', { type: 'button', class: 'rp-row', 'aria-expanded': o.compact ? null : String(isOpenRow),
+    onclick: () => { if (o.compact) { UI.tab = 'repeat'; UI.rpOpen = s.id; render(); scrollTo(0, 0); return; }
+      UI.rpOpen = isOpenRow ? null : s.id; render(); } },
+    el('div', { class: 'rp-ti' + (paused ? ' paused' : ''), 'aria-hidden': 'true' }, svgi(paused ? 'pause' : 'repeat')), body,
+    paused ? null : seriesTail(s));
+  const wrap = el('div', { class: 'rp-wrap' + (isOpenRow ? ' open' : '') + (paused ? ' paused' : '') }, row);
+  if (isOpenRow) {
+    const lines = [];
+    (s.up || []).forEach(u => {
+      lines.push(el('span', { class: 'dd', text: fmtDay(dayIdx(u.d)) }),
+        el('span', { text: u.sh || (u.rm ? 'nhắc ' + hmShort(u.rm) + ' ' + fmtDay(dayIdx(u.rm)) : (u.ht ? hmOf(u.d) : 'không nhắc')) }));
+    });
+    wrap.append(el('div', { class: 'rp-more' },
+      lines.length ? [el('h4', { text: 'Các lần tới' }), el('div', { class: 'rp-up' }, lines)] : el('h4', { text: paused ? 'Đang tạm dừng' : 'Không còn lần tới' }),
+      el('div', { class: 'rp-acts' }, el('button', { type: 'button', class: 'rp-ab', text: 'Sửa trong chat', onclick: editInChat }))));
+  }
+  return wrap;
+}
+function renderRepeat(main) {
+  const all = seriesHere(), run = all.filter(s => s.st === 'RUN'), paused = all.filter(s => s.st === 'PAUSED');
+  if (!all.length) {
+    main.append(el('div', { class: 'sec', style: 'margin-top:12px' }, el('div', { class: 'empty', text: 'Chưa có việc lặp nào.' })),
+      el('div', { class: 'rp-help', text: 'Tạo chuỗi mới: gõ trong chat, ví dụ “17h45 thứ 4 hàng tuần đón con”.' }));
+    return;
+  }
+  const pills = [];
+  pills.push(el('span', { class: 'pill' }, el('b', { text: nf(run.length) }), 'đang chạy'));
+  if (paused.length) pills.push(el('span', { class: 'pill' }, el('b', { text: nf(paused.length) }), 'tạm dừng'));
+  main.append(el('div', { class: 'pills' }, pills));
+  run.sort((a, b) => (a.next || 9e15) - (b.next || 9e15));
+  if (run.length) main.append(secH('Đang chạy', run.length), el('div', { class: 'sec' }, run.map(s => seriesRow(s))));
+  if (paused.length) main.append(secH('Tạm dừng · ' + paused.length, null, null, 'small'), el('div', { class: 'sec' }, paused.map(s => seriesRow(s))));
+  main.append(el('div', { class: 'rp-legend', 'aria-hidden': 'true' },
+    ['ok', 'late', 'miss', 'nx'].map(k => el('span', {}, el('i', { class: 'rp-d ' + k }), DOT_LABEL[k]))),
+    el('div', { class: 'rp-help', text: 'Tạo chuỗi mới: gõ trong chat, ví dụ “17h45 thứ 4 hàng tuần đón con”. Chạm một chuỗi để xem các lần tới.' }));
 }
 
 // ============================================================ TAB 2: Thống kê
@@ -847,12 +1086,13 @@ function hbars(pairs) {
 }
 
 // ============================================================ TAB 3: Tất cả
-const FILTERS = [['ACTIVE', 'Đang làm'], ['OVERDUE', 'Quá hạn'], ['URGENT', '🔴 Gấp'], ['DRAFT', 'Nháp'], ['DONE', 'Đã xong'], ['PAST', 'Lịch đã qua'], ['CANCELLED', 'Đã hủy'], ['', 'Tất cả']];
+const FILTERS = [['ACTIVE', 'Đang làm'], ['OVERDUE', 'Quá hạn'], ['URGENT', '🔴 Gấp'], ['DELEG', 'Đã giao'], ['DRAFT', 'Nháp'], ['DONE', 'Đã xong'], ['PAST', 'Lịch đã qua'], ['CANCELLED', 'Đã hủy'], ['', 'Tất cả']];
+const filterList = () => FILTERS.filter(f => f[0] !== 'DELEG' || delegOn());     // "Đã giao" chỉ có ở sổ bật giao việc
 /** Ô biểu tượng theo loại việc: Lịch → lịch xanh, còn lại → Task. */
 const typeTile = i => i.ty === 'EVENT' ? ['cal', 'event'] : ['task', 'task'];
 
 function matchFilter(i) {
-  if (!ownItem(i)) return false;
+  if (!scopeOk(i.sc)) return false;        // tab Tất cả luôn hiện cả việc của tôi lẫn việc đã giao; muốn riêng việc đã giao → bộ lọc "Đã giao"
   switch (UI.filter) {
     case 'ACTIVE': return isOpen(i);
     case 'OVERDUE': return isOverdue(i);
@@ -888,7 +1128,7 @@ function renderAll(main) {
   const filterSelect = el('select', { class: 'chip' + (quickFilter ? '' : ' filter-selected'), 'aria-label': 'Bộ lọc trạng thái',
     onchange: ev => chooseFilter(ev.target.value, '.chips select') },
     el('option', { value: '__filter__', disabled: '', selected: quickFilter ? '' : null, text: 'Bộ lọc' }),
-    FILTERS.map(f => el('option', { value: f[0], selected: !quickFilter && UI.filter === f[0] ? '' : null, text: f[1] })));
+    filterList().map(f => el('option', { value: f[0], selected: !quickFilter && UI.filter === f[0] ? '' : null, text: f[1] })));
   search.addEventListener('input', () => { UI.q = search.value; UI.limit = 40; drawList(); });
   main.append(el('div', { class: 'search' }, svgi('search'), search),
     el('div', { class: 'chips' }, FILTERS.slice(0, 3).map(f => el('button', { class: 'chip', type: 'button', 'aria-pressed': String(UI.filter === f[0]), text: f[1],
@@ -912,20 +1152,6 @@ function renderAll(main) {
 }
 
 // ============================================================ khung chung
-/** Dải chọn Của tôi | Đã giao | Cả hai (khác tab "Tất cả"), đếm việc OPEN như /list. Ẩn ở tab Thống kê. */
-function drawOwn() {
-  const host = document.getElementById('own');
-  host.hidden = UI.tab === 'stats';
-  if (host.hidden || !DATA) return;
-  const open = DATA.items.filter(isOpen).filter(i => scopeOk(i.sc)), dg = open.filter(i => i.a), late = dg.filter(isOverdue).length;
-  const mine = open.length - dg.length;
-  host.replaceChildren(...[['mine', 'Của tôi · ' + mine], ['deleg', 'Đã giao · ' + dg.length], ['all', 'Cả hai']].map(o => {
-    const b = el('button', { type: 'button', 'aria-pressed': String(UI.own === o[0]), text: o[1] });
-    if (o[0] === 'deleg' && late) b.append(el('span', { class: 'dot', 'aria-label': late + ' việc trễ' }));
-    b.addEventListener('click', () => { UI.own = o[0]; saveOwn(o[0]); UI.limit = 40; render(); document.querySelector('.own [aria-pressed="true"]').focus(); scrollTo(0, 0); });
-    return b;
-  }));
-}
 function render() {
   const main = document.getElementById('main');
   document.querySelectorAll('.top .tabs button').forEach(b => {
@@ -935,7 +1161,6 @@ function render() {
   });
   main.setAttribute('role', 'tabpanel');
   main.setAttribute('aria-label', document.querySelector('.top [aria-selected="true"]').textContent);
-  drawOwn();
   if (!DATA) {                                              // chưa có số liệu (trang riêng, lần mở đầu)
     setSubtitle('');
     main.replaceChildren(el('div', { class: 'quiet load-status' }, el('div', { role: 'status', text: LOADERR ? '⚠️ ' + LOADERR :
@@ -947,7 +1172,7 @@ function render() {
   setSubtitle(WDN[WD[dd.getUTCDay()]] + ', ' + dd.getUTCDate() + ' tháng ' + (dd.getUTCMonth() + 1) +
     ' · cập nhật ' + DATA.nowLabel.split(' ')[0]);
   main.replaceChildren();
-  ({ week: renderWeek, stats: renderStats, all: renderAll })[UI.tab](main);
+  ({ week: renderWeek, stats: renderStats, all: renderAll, repeat: renderRepeat })[UI.tab](main);
 }
 function setSubtitle(text) {
   const sub = document.getElementById('sub');
