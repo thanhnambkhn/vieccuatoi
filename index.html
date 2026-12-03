@@ -66,14 +66,21 @@
     -webkit-backdrop-filter: saturate(1.8) blur(14px); backdrop-filter: saturate(1.8) blur(14px); }
   .top-row { display: flex; align-items: center; gap: 6px; }
   .top-row .tabs { flex: 1; min-width: 0; }
-  .tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; background: var(--wash); border-radius: 12px; padding: 3px; }
+  .tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; background: var(--wash); border-radius: 12px; padding: 3px; }
   .tabs button { border: 0; background: transparent; padding: 5px 0; border-radius: 9px; font-size: 13px; font-weight: 500; cursor: pointer; color: var(--sub); min-height: 34px; }
+  .top .tabs button { font-size: 12px; letter-spacing: -.01em; white-space: nowrap; }   /* 5 tab đều nhau trên 390px */
   .tabs button[aria-selected="true"] { background: var(--section); color: var(--text); font-weight: 600; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
   :root[data-theme="dark"] .tabs button:is([aria-selected="true"], [aria-pressed="true"]) { background: rgba(255,255,255,.16); box-shadow: none; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tabs button:is([aria-selected="true"], [aria-pressed="true"]) { background: rgba(255,255,255,.16); box-shadow: none; } }
 
+  /* Tab Tháng này */
+  .mnav { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px 0; }
+  .mnav .mt2 { font-size: 17px; font-weight: 600; letter-spacing: -.02em; }
+  .mnav .icon-btn { border-color: transparent; background: transparent; }
+  .sec-h .cnt.now { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--section)); }
+
   /* Dải tóm tắt: chỉ hiện mục có số khác 0 */
-  .pills { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 14px 0; }
+  .pills { display: flex; flex-wrap: nowrap; gap: 6px; padding: 4px 14px 0; overflow-x: auto; scrollbar-width: none; } .pills::-webkit-scrollbar { display: none; } .pills > * { flex: none; }
   .pill { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 16px; font-size: 14px; font-weight: 500;   /* kích thước theo prototype #22 */
     background: var(--section); box-shadow: var(--shadow); color: var(--sub); }
   .pill b { font-size: 14px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
@@ -145,14 +152,6 @@
   .quiet { margin: 12px 18px 0; font-size: 13px; color: var(--hint); line-height: 1.45; }
   .load-status { margin-top: 40px; text-align: center; }
 
-  /* Vòng tròn đánh dấu xong — chạm 1 lần hỏi lại, chạm lần 2 xác nhận. Vùng chạm 44px. */
-  .chk { width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; padding: 0; cursor: pointer; display: grid; place-items: center; position: relative; color: transparent; }
-  .chk::before { content: ""; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--hint); transition: all .15s; position: absolute; }
-  .chk svg { position: relative; width: 12px; height: 12px; stroke-width: 2.5; }
-  .chk.armed { color: #fff; } .chk.armed::before { border-color: var(--good); background: var(--good); }
-  .chk:disabled { opacity: .5; }
-  .confirm-hint { color: var(--good-text); font-size: 12px; font-weight: 600; }
-
   /* Huy hiệu trạng thái: luôn có biểu tượng + chữ, không dùng màu đơn thuần */
   .ico { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; font-size: 10px; font-weight: 600; color: #fff; flex: none; }
   .ico-critical { background: var(--critical); } .ico-good { background: var(--good); } .ico-warning { background: var(--warning); color: #0b0b0b; }
@@ -160,33 +159,28 @@
 
   /* Bộ lọc dạng chip + ô tìm */
   /* Dải chọn: Của tôi | Đã giao | Cả hai (dưới tab, ẩn ở tab Thống kê) */
-  /* ---- Tuần này V2 (Đợt C): chạm dòng → chọn → ✓ trượt ra bên phải; xong ngay + "Hoàn tác" 5 giây ---- */
-  .wk { position: relative; }
-  .wk + .wk::before { content: ""; position: absolute; top: 0; left: 0; right: 0; border-top: .5px solid var(--sep); }
-  .wk.sel { background: color-mix(in srgb, var(--accent) 7%, var(--section)); }
-  .wk .rb { display: flex; gap: 10px; align-items: stretch; width: 100%; border: 0; background: transparent; text-align: left; padding: 12px 14px; min-height: 64px; font: inherit; color: inherit; cursor: pointer; }
-  .wk.sel .rb { padding-right: 48px; }
+  /* ---- Dòng việc dùng chung (DashWeekV2) cho mọi tab — chiều cao dòng không bao giờ đổi ---- */
+  .wk { position: relative; overflow: hidden; }
+  .wk .rb { position: relative; z-index: 1; display: flex; gap: 10px; align-items: stretch; width: 100%; border: 0; background: var(--section); text-align: left; padding: 12px 14px; min-height: 64px; font: inherit; color: inherit; cursor: pointer;
+    touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+  .wk + .wk .rb { box-shadow: inset 0 .5px 0 var(--sep); }
   .wk .rb:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 8px; }
+  .wk .swbg { position: absolute; inset: 0; background: var(--good); color: #fff; display: flex; align-items: center; padding-left: 20px; }
+  .wk .swchk { display: grid; place-items: center; transform-origin: left center; transition: transform .12s ease-out; }
+  .wk .swchk svg { width: 22px; height: 22px; stroke-width: 2.8; }
+  .wk.hot .swchk { transform: scale(1.45); }
+  .wk.collapse { height: 0 !important; opacity: 0; transition: height .25s ease, opacity .25s ease; }
+  .wk.gone .tt, .wk.done .tt { text-decoration: line-through; }
+  .wk.gone .tt { color: var(--hint); }
+  .wk.done .rb > *, .wk.dim .rb > * { opacity: .55; }
   .wk .wh { width: 44px; flex: none; display: flex; flex-direction: column; justify-content: center; font-variant-numeric: tabular-nums; }
   .wk .wa { font-size: 16px; font-weight: 600; line-height: 1.2; } .wk .wb { font-size: 12.5px; color: var(--sub); margin-top: 1px; }
   .wk .wa.late { color: var(--critical); font-size: 14px; } .wk .wa.sm { font-size: 12.5px; font-weight: 500; color: var(--sub); }
   .wk .bar { width: 3px; border-radius: 2px; flex: none; background: var(--event); } .wk .bar.t { background: var(--task); } .wk .bar.l { background: var(--critical); }
   .wk .mn { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
-  .wk .tt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
-  .wk.sel .tt { -webkit-line-clamp: unset; }
-  .wk.done .tt { text-decoration: line-through; color: var(--hint); }
-  .wk .mt { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 4px; font-size: 13px; color: var(--sub); align-items: center; }
+  .wk .tt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; font-size: 14.5px; line-height: 20px; font-weight: 500; letter-spacing: -.01em; }
+  .wk .mt { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 4px; font-size: 13px; color: var(--sub); align-items: center; }
   .wk .mt .late { color: var(--critical); font-weight: 600; } .wk .mt .live { color: var(--event); font-weight: 600; }
-  .wk .mt .who { display: inline-flex; align-items: center; gap: 4px; }
-  .wk .nx { font-size: 13px; color: var(--repeat-text); margin-top: 4px; }
-  .wk .more-d { border: 0; background: transparent; color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; padding: 6px 0 0; align-self: flex-start; cursor: pointer; }
-  .wk .act { position: absolute; top: 0; right: 0; bottom: 0; width: 84px; display: flex; align-items: center; justify-content: flex-end; padding-right: 6px; box-sizing: border-box;
-    background: linear-gradient(to right, transparent, color-mix(in srgb, var(--accent) 6%, var(--section)) 50%, color-mix(in srgb, var(--accent) 7%, var(--section))); animation: wkin .18s ease-out; }
-  .wk .ok { width: 44px; height: 44px; border: 0; background: transparent; display: grid; place-items: center; padding: 0; cursor: pointer; }
-  .wk .ok span { width: 22px; height: 22px; border-radius: 50%; box-sizing: border-box; border: 1.5px solid var(--good-text); background: color-mix(in srgb, var(--section) 70%, transparent); display: grid; place-items: center; transition: background .12s; }
-  .wk .ok svg { width: 12px; height: 12px; stroke: var(--good-text); stroke-width: 2.6; transition: stroke .12s; }
-  .wk .ok:active span { background: var(--good-text); } .wk .ok:active svg { stroke: #fff; }
-  @keyframes wkin { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
   .pills { align-items: center; }
   .pill.btn { border: 0; cursor: pointer; font-family: inherit; background: var(--section); color: var(--text); box-shadow: var(--shadow); }
   .pill.btn .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--critical); }
@@ -236,13 +230,17 @@
   details.data td, details.data th { padding: 4px 6px; border-bottom: .5px solid var(--sep); text-align: left; font-weight: 500; }
   details.data .num { text-align: right; font-variant-numeric: tabular-nums; }
   .seg { display: flex; justify-content: center; padding: 16px 16px 0; }
-  .seg .tabs { width: 100%; }
+  .seg .tabs { width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .detail-sheet { width: min(430px, calc(100% - 24px)); max-height: 85dvh; margin: auto auto 0; padding: 12px 18px calc(20px + max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px), var(--tg-content-safe-area-inset-bottom, 0px))); border: 1px solid var(--sep); border-radius: 20px 20px 0 0; background: var(--section); color: var(--text); box-shadow: 0 -10px 40px rgba(0,0,0,.12); }
   .detail-sheet::backdrop { background: rgba(0,0,0,.35); }
   .sheet-handle { height: 5px; width: 38px; border-radius: 10px; background: var(--sep); margin: 0 auto 16px; }
   .detail-sheet h2 { font-size: 17px; line-height: 1.35; font-weight: 600; margin: 0 0 10px; overflow-wrap: anywhere; }
   .detail-sheet p { font-size: 13.5px; line-height: 1.45; color: var(--sub); white-space: pre-line; overflow-wrap: anywhere; }
   .sheet-close { width: 100%; min-height: 44px; margin-top: 12px; padding: 11px; border: 0; border-radius: 12px; background: var(--button); color: var(--accent-text); font-size: 14px; font-weight: 600; cursor: pointer; }
+  .sheet-acts { display: flex; gap: 8px; margin-top: 12px; }
+  .sheet-acts form { flex: 1; display: flex; } .sheet-acts .sheet-close { margin-top: 0; }
+  .sheet-done { flex: 1; min-height: 44px; border: 0; border-radius: 12px; background: var(--good-text); color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .sheet-done:not([hidden]) { display: block; }
   @media (min-width: 600px) { .detail-sheet { margin: auto; border-radius: 20px; } }
 
   .tip { position: fixed; z-index: 20; pointer-events: none; background: var(--section); color: var(--text); border-radius: 10px;
@@ -303,8 +301,9 @@
     <div class="top-row">
       <div class="tabs" role="tablist">
         <button type="button" role="tab" data-tab="week" aria-selected="true">Tuần này</button>
-        <button type="button" role="tab" data-tab="stats" aria-selected="false">Thống kê</button>
+        <button type="button" role="tab" data-tab="month" aria-selected="false">Tháng này</button>
         <button type="button" role="tab" data-tab="all" aria-selected="false">Tất cả</button>
+        <button type="button" role="tab" data-tab="stats" aria-selected="false">Thống kê</button>
         <button type="button" role="tab" data-tab="repeat" aria-selected="false">Lặp lại</button>
       </div>
       <button class="icon-btn" id="btnRefresh" type="button" aria-label="Làm mới" title="Làm mới"></button>
@@ -318,7 +317,7 @@
   <div class="sheet-handle" aria-hidden="true"></div>
   <h2 id="detailTitle"></h2>
   <p id="detailText"></p>
-  <form method="dialog"><button class="sheet-close">Đóng</button></form>
+  <div class="sheet-acts"><button class="sheet-done" id="sheetDone" type="button" hidden>✓ Xong</button><form method="dialog"><button class="sheet-close">Đóng</button></form></div>
 </dialog>
 
 <script>
@@ -330,7 +329,7 @@ let DATA = API ? loadCache() : null;                                  // hiện 
 const DAY = 86400000, WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 // rpOpen: chuỗi đang mở ở tab Lặp lại · deleg: tab Tuần này đang xem "Đã giao" (KHÔNG nhớ — mỗi lần mở luôn về "Của tôi") ·
 // sel: dòng tuần đang chọn (✓ hiện ra) · done: việc vừa bấm xong, chờ hoàn tác → { ref: { row, over, sec, pos, next } }
-const UI = { tab: 'week', range: 30, filter: 'ACTIVE', q: '', limit: 40, deleg: false, scope: BOOK0, rpOpen: null, sel: null, done: {} };
+const UI = { tab: 'week', range: 30, filter: 'ACTIVE', q: '', limit: 40, deleg: false, scope: BOOK0, rpOpen: null, mOff: 0, done: {} };
 /** Sổ việc do link mở từ bot quyết định (BOOK0 = sổ của bot đó); không có nút chọn sổ để khỏi nhầm. Link không có sổ / sổ lạ → sổ đầu (💼 Công việc). */
 // Đợt C: bỏ hàng chọn Của tôi | Đã giao | Cả hai và khóa localStorage 'dash_own_v1' (máy cũ còn khóa này thì bị bỏ qua, không ảnh hưởng).
 const pad = n => (n < 10 ? '0' : '') + n;
@@ -340,6 +339,47 @@ const dayDate = idx => new Date(idx * DAY);                           // đọc 
 const fmtDay = idx => { const d = dayDate(idx); return WD[d.getUTCDay()] + ' ' + pad(d.getUTCDate()) + '/' + pad(d.getUTCMonth() + 1); };
 const fmtDT = ms => { const d = new Date(ms + off()); return pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) + ' ' + fmtDay(dayIdx(ms)); };
 const nf = n => Number(n).toLocaleString('vi-VN');
+// <swipe-core> — hàm thuần, không đụng DOM (tests/swipe.test.cjs và tests/month-weeks.test.cjs trích đúng đoạn này để chạy riêng)
+const SWIPE = { LOCK: 10, EDGE: 24, THRESH: 0.4, STUB: 12 };
+/** Khóa hướng sau khi ngón/chuột đã đi ≥ 10px: ngang sang phải → 'h' (vuốt); dọc trội hơn hoặc sang trái → 'v' (bỏ, để trang cuộn); chưa đủ 10px → 'pending'. */
+function swipeLock(dx, dy) {
+  const ax = Math.abs(dx), ay = Math.abs(dy);
+  if (Math.max(ax, ay) < SWIPE.LOCK) return 'pending';
+  return (ay > ax || dx < 0) ? 'v' : 'h';
+}
+/** Cú vuốt bắt đầu trong 24px sát mép trái là cử chỉ Back của Android → bỏ qua. */
+const swipeEdge = x => x < SWIPE.EDGE;
+/** Độ dời của dòng: Task đang mở đi theo ngón (0…bề rộng); Lịch / việc đã xong chỉ nhích 12px. Không bao giờ âm. */
+function swipeOffset(dx, width, canDone) {
+  if (!(dx > 0)) return 0;
+  return Math.min(dx, canDone ? width : SWIPE.STUB);
+}
+/** Qua 40% chiều rộng thì ✓ phóng to + rung; thả ở đó = xong. */
+const swipeCrossed = (dx, width) => width > 0 && dx >= width * SWIPE.THRESH;
+const swipeResult = (dx, width, canDone) => (canDone && swipeCrossed(dx, width) ? 'done' : 'back');
+// </swipe-core>
+// <month-core> — hàm thuần (tests/month-weeks.test.cjs trích đúng đoạn này)
+/**
+ * Các tuần (T2→CN) của tháng m (0–11) năm y, cắt theo ranh giới tháng. Trả về [{ n, start, end }] — start/end là số ngày (ngày UTC kể từ 1970, như dayIdx()).
+ * Tháng bắt đầu giữa tuần → tuần 1 ngắn; tháng kết thúc giữa tuần → tuần cuối ngắn.
+ */
+function monthWeeks(y, m) {
+  const D = 86400000, first = Math.round(Date.UTC(y, m, 1) / D), last = Math.round(Date.UTC(y, m + 1, 0) / D), out = [];
+  for (let s = first; s <= last;) {
+    const dow = (new Date(s * D).getUTCDay() + 6) % 7;               // T2 = 0 … CN = 6
+    const e = Math.min(last, s + (6 - dow));
+    out.push({ n: out.length + 1, start: s, end: e });
+    s = e + 1;
+  }
+  return out;
+}
+/** "01–06/12" (tuần 1 ngày thì "31/12"). */
+function weekSpanLabel(w) {
+  const p = n => (n < 10 ? '0' : '') + n, a = new Date(w.start * 86400000), b = new Date(w.end * 86400000);
+  const dm = d => p(d.getUTCDate()) + '/' + p(d.getUTCMonth() + 1);
+  return w.start === w.end ? dm(b) : p(a.getUTCDate()) + (a.getUTCMonth() === b.getUTCMonth() ? '' : '/' + p(a.getUTCMonth() + 1)) + '–' + dm(b);
+}
+// </month-core>
 
 function el(tag, props, ...kids) {
   const e = document.createElement(tag);
@@ -389,15 +429,18 @@ function showTip(ev, head, rows) {
 }
 const hideTip = () => { tip.hidden = true; };
 function toast(msg) { const t = el('div', { class: 'toast', role: 'status', text: msg }); document.body.appendChild(t); setTimeout(() => t.remove(), 3500); }
-function showDetails(title, text) {
+let sheetDoneOpt = null;                                    // { ref, title } khi bảng chi tiết đang mở cho một Task đang mở → hiện nút "✓ Xong"
+function showDetails(title, text, opt) {
+  sheetDoneOpt = opt && opt.ref ? opt : null;
+  document.getElementById('sheetDone').hidden = !sheetDoneOpt;
   document.getElementById('detailTitle').textContent = title;
   document.getElementById('detailText').textContent = text;
   document.getElementById('detailSheet').showModal();
 }
 let detailRequest = 0;
-function showItemDetails(id, fallbackTitle) {
+function showItemDetails(id, fallbackTitle, opt) {
   const request = ++detailRequest, dialog = document.getElementById('detailSheet');
-  showDetails(fallbackTitle, 'Đang tải chi tiết…');
+  showDetails(fallbackTitle, 'Đang tải chi tiết…', opt);
   server('details', id)
     .then(d => {
       if (request !== detailRequest || !dialog.open) return;
@@ -412,6 +455,11 @@ function showItemDetails(id, fallbackTitle) {
       if (request === detailRequest && dialog.open) document.getElementById('detailText').textContent = 'Không tải được chi tiết: ' + errMsg(e);
     });
 }
+document.getElementById('sheetDone').addEventListener('click', () => {
+  const o = sheetDoneOpt; sheetDoneOpt = null;
+  document.getElementById('detailSheet').close();
+  if (o) markDone(o.ref, o.title, 0);
+});
 document.getElementById('detailSheet').addEventListener('click', ev => {
   if (ev.target !== ev.currentTarget) return;
   const bounds = ev.currentTarget.getBoundingClientRect();
@@ -545,33 +593,9 @@ function refresh(silent, force) {
   if (!canCall()) return toast('Bản xem thử');
   setBusy(true);
   return loadDashboardData(force)
-    .then(d => { DATA = d; UI.done = {}; UI.sel = null; saveCache(d); LOADERR = ''; setBusy(false); render(); if (!silent) toast('Đã cập nhật'); })
+    .then(d => { DATA = d; UI.done = {}; saveCache(d); LOADERR = ''; setBusy(false); render(); if (!silent) toast('Đã cập nhật'); })
     .catch(e => { setBusy(false); if (!DATA) { LOADERR = errMsg(e); render(); } else if (!silent) toast('Lỗi: ' + errMsg(e)); });
 }
-/** Vòng tròn ✓: chạm 1 lần → chuyển xanh "Xong?", chạm lần 2 trong 3 giây → đánh dấu xong. */
-function check(ref, hintHost) {
-  const b = el('button', { class: 'chk', type: 'button', 'aria-label': 'Đánh dấu xong' }, svgi('check'));
-  let armed = null, hint = null;
-  const disarm = () => { armed = null; b.classList.remove('armed'); if (hint) { hint.remove(); hint = null; } };
-  b.addEventListener('click', ev => {
-    ev.stopPropagation();
-    if (dataBusy) return toast('Đang cập nhật, vui lòng thử lại.');
-    if (!armed) {
-      b.classList.add('armed');
-      if (hintHost) { hint = el('span', { class: 'confirm-hint', text: ' · chạm lần nữa để xong' }); hintHost.appendChild(hint); }
-      armed = setTimeout(disarm, 3000);
-      return;
-    }
-    clearTimeout(armed);
-    if (!canCall()) { disarm(); return toast('Bản xem thử'); }
-    b.disabled = true; setBusy(true);
-    server('done', ref)
-      .then(d => { DATA = d; saveCache(d); setBusy(false); render(); toast('✅ Đã xong'); })
-      .catch(e => { setBusy(false); b.disabled = false; disarm(); toast('Lỗi: ' + errMsg(e)); });
-  });
-  return b;
-}
-
 // ============================================================ quy tắc trạng thái
 /** Lịch đã kết thúc: bot không tự đóng lịch nên không tính là việc đang mở. */
 function isPastEvent(i) {
@@ -608,28 +632,11 @@ function isOverdue(i) {
 }
 
 // ============================================================ dòng danh sách
-/**
- * Một dòng việc kiểu Reminders. opts: { title, sub, tile:[icon, màu], tail, person,
- *   ref (id → vòng ○ đánh dấu xong ở đầu dòng), detailRef (id → chạm dòng mở chi tiết) }
- *  • Có ref: ○ đứng đầu dòng, biểu tượng loại thu nhỏ xuống dòng phụ. Không có: biểu tượng (hoặc ảnh người) đứng đầu.
- *  • Có detailRef: trạng thái (tail) nằm trong dòng phụ; không có: tail đứng cuối dòng bên phải.
- */
+/** Dòng tóm tắt người (tab Thống kê: "Việc đã giao"). Dòng việc thật dùng taskRow(). */
 function item(opts) {
-  const hasDetails = !!opts.detailRef;
-  const sub = el('span', { class: 's' });                    // check() ghi "chạm lần nữa để xong" vào đây
-  const action = opts.ref ? check(opts.ref, sub) : null;
-  const lead = action ? el('div', { class: 'lead lead-chk' }, action)
-    : opts.person ? el('div', { class: 'lead person-lead' }, avatar(opts.person))
-      : opts.tile ? el('div', { class: 'lead' }, tile(opts.tile[0], opts.tile[1])) : null;
-  if (action && opts.tile) sub.append(el('span', { class: 'mini ' + opts.tile[1], 'aria-hidden': 'true' }, svgi(opts.tile[0])));
-  if (hasDetails && opts.tail) sub.append(opts.tail);
-  if (opts.sub) sub.append(el('span', { text: opts.sub }));
-  const text = [titleSpan(opts.title, opts.sc, opts.u), sub];
-  const body = hasDetails
-    ? el('button', { type: 'button', class: 'body open', 'aria-haspopup': 'dialog', onclick: () => showItemDetails(opts.detailRef, opts.title) }, text)
-    : el('div', { class: 'body' }, text);
-  return el('div', { class: 'item' + (hasDetails ? ' tap' : '') }, lead, body,
-    !hasDetails && opts.tail ? el('div', { class: 'tail' }, opts.tail) : null);
+  const sub = el('span', { class: 's' }, opts.sub ? el('span', { text: opts.sub }) : null);
+  return el('div', { class: 'item' }, el('div', { class: 'lead person-lead' }, avatar(opts.person)), el('div', { class: 'body' }, titleSpan(opts.title), sub),
+    opts.tail ? el('div', { class: 'tail' }, opts.tail) : null);
 }
 /** Tiêu đề nhóm. cls 'small' = chữ nhỏ viết hoa (nhóm phụ); 'crit' = đỏ. */
 const secH = (label, cnt, icon, cls) => el('div', { class: 'sec-h ' + (cls || '') }, icon || null, el('span', { class: 'nm', text: label }),
@@ -644,18 +651,77 @@ function parseWho(r) {
   return m ? { who: m[1], title: m[2] } : { who: '', title: r.title };
 }
 
-// ---- Tuần này V2 (Đợt C): chạm dòng → chọn (mở hết tiêu đề, ✓ trượt ra bên phải, tự thu sau 6 giây) → bấm ✓ = xong NGAY (gạch ngang)
-// + toast "Hoàn tác" 5 giây. Server chạy nền (op done); hoàn tác gọi op undo. Việc vừa xong giữ lại dưới dạng "bóng" (UI.done) vì tuần mới
-// do server trả về không còn dòng đó — bóng mất khi bấm làm mới.
+// ---- Dòng việc dùng chung (kiểu DashWeekV2) cho Tuần này · Tháng này · Tất cả · Đã giao.
+// Mô tả một dòng (descriptor) rồi vẽ bằng taskRow(). Cột trái: chế độ 'day' (nằm dưới tiêu đề ngày: giờ / "Hạn" / "Cả ngày") hoặc 'date' (Tất cả, Đã giao, Tháng này: THỨ + dd/mm, giờ chuyển xuống dòng phụ).
 const dmOf = ms => { const d = dayDate(dayIdx(ms)); return pad(d.getUTCDate()) + '/' + pad(d.getUTCMonth() + 1); };
-let selTimer = 0, undoTimer = 0;
+const dmOfDay = k => { const d = dayDate(k); return pad(d.getUTCDate()) + '/' + pad(d.getUTCMonth() + 1); };
 const rowKey = r => r.ref || 'd:' + (r.det || r.title + '|' + r.time);
-const isDoneRow = r => !!(r.ref && UI.done[r.ref] && !UI.done[r.ref].undo);       // đã bấm xong (chưa hoàn tác)
-function setSel(key) {
-  clearTimeout(selTimer); UI.sel = key;
-  if (key) selTimer = setTimeout(() => { UI.sel = null; render(); }, 6000);
-  render();
+const metaSpan = (t, cls) => t ? el('span', { class: cls || null, text: t }) : null;
+const whoChip = name => el('span', { class: 'who' }, avatar(name), name);
+
+/** Dòng từ một việc trong Sheet (DATA.items). */
+function descItem(i, mode) {
+  const ev = i.ty === 'EVENT', over = isOverdue(i), done = i.st === 'DONE';
+  let a = '', b = '', aCls = 'wa', tm = '';
+  if (!i.d) { a = 'Chưa'; b = 'có hạn'; aCls += ' sm'; }
+  else if (mode === 'day') {
+    if (over) { a = 'Trễ'; aCls += ' late'; b = dmOf(i.d); tm = i.ht ? 'hạn ' + hmOf(i.d) : ''; }
+    else if (i.ht) { a = hmOf(i.d); b = ev ? (i.e ? hmOf(i.e) : '') : 'Hạn'; }
+    else { a = 'Cả ngày'; aCls += ' sm'; }
+  } else {
+    a = WD[dayDate(dayIdx(i.d)).getUTCDay()]; b = dmOf(i.d); if (over) aCls += ' late';
+    tm = ev ? (i.ht ? hmOf(i.d) + (i.e ? '–' + hmOf(i.e) : '') : 'Cả ngày') : (i.ht ? 'Hạn ' + hmOf(i.d) : '');
+  }
+  const ser = i.sr ? seriesOf(i.sr) : null;
+  const flag = over ? 'Quá hạn' : i.st === 'DRAFT' ? 'Nháp' : i.st === 'CANCELLED' ? 'Đã hủy' : isPastEvent(i) ? 'Đã diễn ra' : '';
+  return { key: i.id, ref: i.id, detId: i.id, title: i.t, ev, over, done, dim: done || i.st === 'CANCELLED', a, b, aCls, u: i.u, sc: i.sc,
+    swipe: i.ty === 'TASK' && i.st === 'OPEN',
+    metas: [ser ? repeatTag(ser.rs) : null, metaSpan(tm), metaSpan(flag, over ? 'late' : ''), i.a ? whoChip(i.a) : null, metaSpan(i.src && i.src !== 'Tự gõ' ? i.src : ''),
+      !i.d && i.c ? metaSpan('nhận ' + fmtDT(i.c)) : null] };
 }
+/** Dòng từ r của W.overdue / W.days[k].rows (server tính: lịch Google, Google Tasks, việc bot). dayI = số ngày (chỉ cần ở chế độ 'date'). */
+function descWeek(r, over, dayLabel, mode, dayI) {
+  const w = parseWho(r), ev = r.kind === 'event';
+  const note = (r.note || '').replace(/^\(|\)$/g, '');
+  const detId = (r.ref && r.ref.indexOf('g:') !== 0 ? r.ref : '') || r.det || '';
+  const source = DATA.items.find(i => i.id === detId);
+  const live = /đang diễn ra/i.test(note);
+  let a, b = '', aCls = 'wa', tm = '';
+  if (mode === 'date') {
+    a = WD[dayDate(dayI).getUTCDay()]; b = dmOfDay(dayI);
+    tm = ev ? (r.time || '') : (/^\d/.test(r.time || '') ? 'Hạn ' + r.time : '');
+  } else if (over) { a = 'Trễ'; aCls += ' late'; b = source && source.d ? dmOf(source.d) : ''; }
+  else if (ev) { if (r.time === 'Cả ngày') { a = 'Cả ngày'; aCls += ' sm'; } else { const p = String(r.time).split('–'); a = p[0]; b = p[1] || ''; } }
+  else if (r.time === 'noDue') { a = 'Chưa'; b = 'có hạn'; aCls += ' sm'; }
+  else if (r.time) { a = r.time; b = 'Hạn'; }
+  else { a = 'Cả ngày'; aCls += ' sm'; }
+  const ser = source && source.sr ? seriesOf(source.sr) : null;       // việc lặp → nhãn "🔁 T4 hàng tuần"
+  const overNote = over ? (source && source.d ? (source.ht ? 'hạn ' + hmOf(source.d) : '') : note) : (live || /^trong ngày$/i.test(note) ? '' : note);
+  return { key: rowKey(r), ref: r.ref, detId, title: w.title, ev, over, done: false, dim: false, a, b, aCls, u: r.u, sc: r.sc,
+    swipe: !ev && !!r.ref,
+    text: [dayLabel, over ? 'Quá hạn' : '', a + (b ? ' – ' + b : ''), note, w.who ? 'Người nhận: ' + w.who : ''].filter(Boolean).join('\n'),
+    metas: [ser ? repeatTag(ser.rs) : null, tm && mode === 'date' ? metaSpan(tm) : null, metaSpan(overNote), live ? metaSpan('Đang diễn ra', 'live') : null, w.who ? whoChip(w.who) : null] };
+}
+/**
+ * Vẽ một dòng. Cột giờ · vạch màu 3px (lịch xanh, việc cam, trễ đỏ) · tiêu đề tối đa 3 dòng + dòng phụ. Chiều cao dòng không đổi.
+ * Chạm = mở bảng chi tiết (Task và Lịch như nhau). Vuốt phải trên Task đang mở = xong (attachSwipe).
+ */
+function taskRow(d) {
+  const open = () => { const opt = d.swipe ? { ref: d.ref, title: d.title } : null;
+    return d.detId ? showItemDetails(d.detId, d.title, opt) : showDetails(d.title, d.text || '', opt); };
+  const metas = d.metas.filter(Boolean);
+  const rb = el('button', { type: 'button', class: 'rb', 'aria-haspopup': 'dialog', onclick: open },
+    el('div', { class: 'wh' }, el('div', { class: d.aCls, text: d.a }), d.b ? el('div', { class: 'wb', text: d.b }) : null),
+    el('i', { class: 'bar' + (d.ev ? '' : d.over ? ' l' : ' t') }),
+    el('div', { class: 'mn' }, el('div', { class: 'tt' }, urgentMark(d.u), scopeMark(d.sc), d.title), metas.length ? el('div', { class: 'mt' }, metas) : null));
+  const w = el('div', { class: 'wk' + (d.done ? ' done' : d.dim ? ' dim' : ''), 'data-swipe': d.swipe ? '1' : null },
+    d.swipe ? el('div', { class: 'swbg', 'aria-hidden': 'true' }, el('span', { class: 'swchk' }, svgi('check'))) : null, rb);
+  attachSwipe(w, rb, d);
+  return w;
+}
+// ---- Xong bằng vuốt phải: việc chuyển sang "bóng" (UI.done[ref].hide) cho tới khi server trả số liệu mới; Hoàn tác 5 giây gọi API undo.
+const hiddenRef = ref => !!(ref && UI.done[ref] && UI.done[ref].hide);
+let undoTimer = 0;
 function hideUndo() { clearTimeout(undoTimer); const x = document.getElementById('undoToast'); if (x) x.remove(); }
 function showUndo(ref, title) {
   hideUndo();
@@ -664,84 +730,89 @@ function showUndo(ref, title) {
     el('span', { text: 'Đã xong · ' + t }), el('button', { type: 'button', text: 'Hoàn tác', onclick: () => wkUndo(ref) })));
   undoTimer = setTimeout(hideUndo, 5000);
 }
-/** Bấm ✓: xong ngay trên màn hình, gửi server ở nền; lỗi → trả dòng về như cũ + báo lỗi. */
-function wkDone(r, over, sec, pos, title) {
+/** Xong ngay trên màn hình, gửi server ở nền (delay = chờ hoạt ảnh thu gọn rồi mới vẽ lại). Lỗi → dòng hiện lại + báo lỗi. */
+function markDone(ref, title, delay) {
   if (!canCall()) return toast('Bản xem thử');
-  clearTimeout(selTimer); UI.sel = null;
-  const g = UI.done[r.ref] = { row: r, over: over, sec: sec, pos: pos };
-  render(); showUndo(r.ref, title);
-  g.p = server('done', r.ref).then(d => { DATA = d; saveCache(d); render(); })
-    .catch(e => { delete UI.done[r.ref]; hideUndo(); render(); toast('Lỗi: ' + errMsg(e)); });
+  const g = UI.done[ref] = { title, hide: true, undo: false, failed: false };
+  showUndo(ref, title);
+  if (delay) setTimeout(render, delay); else render();
+  g.p = server('done', ref).then(d => { DATA = d; saveCache(d); if (!g.undo) g.hide = false; render(); })
+    .catch(e => { g.failed = true; delete UI.done[ref]; hideUndo(); render(); toast('Lỗi: ' + errMsg(e)); });
 }
-/** Hoàn tác: dòng hiện lại ngay; chờ lệnh "xong" chạy xong (nếu còn đang chạy) rồi mới gửi undo để hai lệnh không đảo thứ tự. */
+/** Hoàn tác: chờ lệnh "xong" chạy xong (nếu còn đang chạy) rồi mới gửi undo để hai lệnh không đảo thứ tự. */
 function wkUndo(ref) {
   const g = UI.done[ref]; hideUndo();
   if (!g) return;
-  g.undo = true; render();
-  g.p.then(() => server('undo', ref)).then(d => { DATA = d; saveCache(d); delete UI.done[ref]; render(); })
-    .catch(e => { g.undo = false; render(); toast('Không hoàn tác được: ' + errMsg(e)); });
+  g.undo = true; g.hide = true;
+  g.p.then(() => { if (g.failed) throw new Error('việc chưa được đánh dấu xong'); return server('undo', ref); })
+    .then(d => { DATA = d; saveCache(d); delete UI.done[ref]; render(); toast('Đã hoàn tác'); })
+    .catch(e => { g.undo = false; g.hide = false; render(); toast('Không hoàn tác được: ' + errMsg(e)); });
 }
-/** Thêm lại các dòng vừa bấm xong (không còn trong số liệu mới) vào đúng khu / vị trí cũ. */
-function withGhosts(rows, sec) {
-  const out = rows.slice();
-  Object.keys(UI.done).forEach(ref => {
-    const g = UI.done[ref];
-    if (g.sec === sec && !out.some(r => r.ref === ref)) out.splice(Math.min(g.pos, out.length), 0, g.row);
+function haptic() {
+  try { const h = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.HapticFeedback; if (h) h.impactOccurred('medium'); } catch (e) { /* không có */ }
+}
+/** Qua ngưỡng: dòng bật về, gạch ngang, thu gọn ~250ms rồi biến mất; không gọi được server (bản xem thử) → bật về. */
+function finishSwipe(w, rb, d, spring) {
+  if (!canCall()) { toast('Bản xem thử'); return spring(); }
+  rb.style.transition = 'transform .15s ease-out'; rb.style.transform = '';
+  w.classList.remove('hot'); w.classList.add('gone');
+  setTimeout(() => { w.style.height = w.offsetHeight + 'px'; void w.offsetHeight; w.classList.add('collapse'); }, 200);
+  markDone(d.ref, d.title, 480);
+}
+/** Vuốt phải (ngón tay hoặc kéo chuột) trên dòng. Task đang mở: nền xanh ✓ lộ ra từ trái; Lịch / việc đã xong chỉ nhích ~12px rồi bật lại. */
+function attachSwipe(w, rb, d) {
+  let st = null, suppress = false;
+  const canDone = !!d.swipe;
+  const spring = () => { rb.style.transition = 'transform .35s cubic-bezier(.34,1.56,.64,1)'; rb.style.transform = ''; w.classList.remove('hot'); };
+  rb.addEventListener('click', ev => { if (suppress) { ev.stopImmediatePropagation(); ev.preventDefault(); } }, true);   // thả tay sau khi kéo không tính là chạm
+  rb.addEventListener('pointerdown', ev => {
+    if ((ev.pointerType === 'mouse' && ev.button !== 0) || swipeEdge(ev.clientX)) return;
+    st = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, lock: 'pending', dx: 0, hot: false, w: w.offsetWidth };
   });
-  return out;
+  rb.addEventListener('pointermove', ev => {
+    if (!st || ev.pointerId !== st.id) return;
+    const dx = ev.clientX - st.x, dy = ev.clientY - st.y;
+    if (st.lock === 'pending') {
+      const k = swipeLock(dx, dy);
+      if (k === 'pending') return;
+      if (k === 'v') { st = null; return; }                             // dọc trội hơn → là cuộn trang
+      st.lock = 'h'; rb.style.transition = 'none';
+      try { rb.setPointerCapture(ev.pointerId); } catch (e) { /* bỏ qua */ }
+    }
+    st.dx = dx;
+    rb.style.transform = 'translateX(' + swipeOffset(dx, st.w, canDone) + 'px)';
+    const hot = canDone && swipeCrossed(dx, st.w);
+    if (hot !== st.hot) { st.hot = hot; w.classList.toggle('hot', hot); if (hot) haptic(); }
+  });
+  const up = ev => {
+    if (!st || ev.pointerId !== st.id) return;
+    const s = st; st = null;
+    if (s.lock !== 'h') return;
+    suppress = true; setTimeout(() => { suppress = false; }, 60);
+    if (ev.type === 'pointerup' && swipeResult(s.dx, s.w, canDone) === 'done') finishSwipe(w, rb, d, spring); else spring();
+  };
+  rb.addEventListener('pointerup', up); rb.addEventListener('pointercancel', up);
+}
+/** Lần đầu: dòng Task đầu tiên tự nhích phải hé nền xanh rồi trở về + toast gợi ý (cờ localStorage dash_swipe_hint_v1). */
+function maybeHint() {
+  try { if (localStorage.getItem('dash_swipe_hint_v1')) return; } catch (e) { return; }
+  const w = document.querySelector('.wk[data-swipe="1"]');
+  if (!w || document.querySelector('dialog[open]')) return;
+  try { localStorage.setItem('dash_swipe_hint_v1', '1'); } catch (e) { return; }
+  const rb = w.querySelector('.rb');
+  setTimeout(() => {
+    if (!w.isConnected) return;
+    rb.style.transition = 'transform .35s ease-out'; rb.style.transform = 'translateX(72px)';
+    setTimeout(() => { rb.style.transition = 'transform .35s cubic-bezier(.34,1.56,.64,1)'; rb.style.transform = ''; }, 700);
+    toast('Vuốt sang phải để đánh dấu xong');
+  }, 600);
 }
 
-/**
- * Dòng lịch/việc của tab Tuần này (V2). Cột giờ (giờ bắt đầu / kết thúc hoặc "Hạn") · vạch màu (lịch xanh, việc cam, trễ đỏ) ·
- * tiêu đề tối đa 3 dòng (mở hết khi chọn) + dòng phụ (nhãn lặp, ghi chú, người nhận). Lịch Google không có ✓.
- * @param {number} pos vị trí trong khu (để đặt lại dòng đã xong); sec = khu: 'over' | 'd<k>' | 'nd'
- */
-function weekRow(r, over, dayLabel, sec, pos) {
-  const w = parseWho(r), isEv = r.kind === 'event', key = rowKey(r);
-  const note = (r.note || '').replace(/^\(|\)$/g, '');
-  const detId = (r.ref && r.ref.indexOf('g:') !== 0 ? r.ref : '') || r.det || '';
-  const source = DATA.items.find(i => i.id === detId);
-  const done = isDoneRow(r), sel = UI.sel === key && !done;
-  const live = /đang diễn ra/i.test(note);
-  let a, b = '', aCls = 'wa';
-  if (over) { a = 'Trễ'; aCls += ' late'; b = source && source.d ? dmOf(source.d) : ''; }
-  else if (isEv) { if (r.time === 'Cả ngày') { a = 'Cả ngày'; aCls += ' sm'; } else { const p = String(r.time).split('–'); a = p[0]; b = p[1] || ''; } }
-  else if (r.time === 'noDue') { a = 'Chưa'; b = 'có hạn'; aCls += ' sm'; }
-  else if (r.time) { a = r.time; b = 'Hạn'; }
-  else { a = 'Cả ngày'; aCls += ' sm'; }
-  const ser = source && source.sr ? seriesOf(source.sr) : null;       // việc lặp → nhãn "🔁 T4 hàng tuần"
-  const overNote = over ? (source && source.d ? (source.ht ? 'hạn ' + hmOf(source.d) : '') : note) : (live || /^trong ngày$/i.test(note) ? '' : note);
-  const meta = el('div', { class: 'mt' },
-    ser ? repeatTag(ser.rs) : null,
-    overNote ? el('span', { text: overNote }) : null,
-    live ? el('span', { class: 'live', text: 'Đang diễn ra' }) : null,
-    w.who ? el('span', { class: 'who' }, avatar(w.who), w.who) : null);
-  // Việc lặp vừa xong: server đã tạo sẵn lần tới
-  let nxt = null;
-  if (done && source && source.sr) {
-    const n = DATA.items.filter(i => i.sr === source.sr && i.id !== source.id && i.st === 'OPEN' && i.d).sort((x, y) => x.d - y.d)[0];
-    if (n) nxt = el('div', { class: 'nx', text: '↻ Lần tới ' + fmtDay(dayIdx(n.d)) + ' · đã tạo sẵn' });
-  }
-  const open = () => detId ? showItemDetails(detId, w.title)
-    : showDetails(w.title, [dayLabel, over ? 'Quá hạn' : '', a + (b ? ' – ' + b : ''), note, w.who ? 'Người nhận: ' + w.who : ''].filter(Boolean).join('\n'));
-  const canDone = !!r.ref && !done && sel;
-  return el('div', { class: 'wk ' + (sel ? 'sel ' : '') + (done ? 'done' : ''), 'data-key': key },
-    el('button', { type: 'button', class: 'rb', 'aria-expanded': String(sel), disabled: done ? '' : null, onclick: () => setSel(sel ? null : key) },
-      el('div', { class: 'wh' }, el('div', { class: aCls, text: a }), b ? el('div', { class: 'wb', text: b }) : null),
-      el('i', { class: 'bar' + (isEv ? '' : over ? ' l' : ' t') }),
-      el('div', { class: 'mn' }, el('div', { class: 'tt' }, urgentMark(r.u), scopeMark(r.sc), w.title), meta, nxt,
-        sel ? el('span', { class: 'more-d', role: 'link', tabindex: '0', text: 'Xem chi tiết ›',
-          onclick: ev => { ev.stopPropagation(); open(); },
-          onkeydown: ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ev.stopPropagation(); open(); } } }) : null)),
-    canDone ? el('div', { class: 'act' }, el('button', { type: 'button', class: 'ok', 'aria-label': 'Đánh dấu xong', onclick: () => wkDone(r, over, sec, pos, w.title) },
-      el('span', {}, svgi('check')))) : null);
-}
-
-/** Chế độ "Đã giao": gom theo người, người có việc trễ lên đầu, mỗi việc bấm ✓ để ghi nhận đã xong. */
+/** Chế độ "Đã giao": gom theo người, người có việc trễ lên đầu. */
 function renderDelegated(main) {
   main.append(el('div', { class: 'pills' }, el('button', { class: 'pill btn', type: 'button', onclick: () => { UI.deleg = false; render(); scrollTo(0, 0); } },
     el('span', { style: 'display:inline-flex;transform:scaleX(-1)', 'aria-hidden': 'true' }, svgi('chev')), el('b', { text: 'Của tôi' }))));
-  const open = DATA.items.filter(i => i.a && isOpen(i) && scopeOk(i.sc));
+  const open = DATA.items.filter(i => i.a && isOpen(i) && scopeOk(i.sc) && !hiddenRef(i.id));
   const by = {};
   open.forEach(i => i.a.split(', ').forEach(n => (by[n] = by[n] || []).push(i)));
   const names = Object.keys(by).sort((a, b) => by[b].filter(isOverdue).length - by[a].filter(isOverdue).length || by[b].length - by[a].length);
@@ -752,12 +823,10 @@ function renderDelegated(main) {
   names.forEach(n => {
     const list = by[n].sort((a, b) => urgentFirst(a, b) || (a.d || 9e15) - (b.d || 9e15)), nl = list.filter(isOverdue).length;
     main.append(el('div', { class: 'sec-h' + (nl ? ' crit' : '') }, avatar(n), el('span', { class: 'nm', text: n }),
-      el('span', { class: 'cnt', text: '· ' + list.length + (nl ? ' · ' + nl + ' trễ' : '') })));
-    main.append(el('div', { class: 'sec' }, list.map(i => item({
-      ref: i.id, detailRef: i.id, tile: typeTile(i), title: i.t, tail: badge(i), sc: i.sc, u: i.u,
-      sub: [i.dl || 'Chưa có hạn', i.src].filter(Boolean).join(' · ') }))));
+      el('span', { class: 'cnt', text: list.length + ' việc' + (nl ? ' · ' + nl + ' trễ' : '') })));
+    main.append(el('div', { class: 'sec' }, list.map(i => taskRow(descItem(i, 'date')))));
   });
-  main.append(el('div', { class: 'sec-f', text: 'Chạm ✓ khi nhân viên báo xong. Nhắc đôn đốc việc trễ do bot gửi lúc 9h sáng.' }));
+  main.append(el('div', { class: 'sec-f', text: 'Nhắc đôn đốc việc trễ do bot gửi lúc 9h sáng.' }));
 }
 
 /**
@@ -767,31 +836,32 @@ function renderDelegated(main) {
 function renderWeek(main) {
   if (UI.deleg) return renderDelegated(main);
   const W = DATA.week, items = DATA.items, today = dayIdx(DATA.now);
-  const open = items.filter(isActiveOpen).filter(ownItem);
+  const shown = r => !hiddenRef(r.ref);
+  const open = items.filter(isActiveOpen).filter(ownItem).filter(i => !hiddenRef(i.id));
   const dueToday = open.filter(i => i.ty === 'TASK' && i.d && dayIdx(i.d) === today && !isOverdue(i)).length;
   const drafts = items.filter(i => i.st === 'DRAFT').filter(ownItem);
-  const overdue = withGhosts(W.overdue.filter(ownRow), 'over');
-  const nOver = overdue.filter(r => !isDoneRow(r)).length;
+  const overdue = W.overdue.filter(ownRow).filter(shown);
+  const nOver = overdue.length;
 
-  // Dải tóm tắt: chỉ hiện mục có việc (không chiếm chỗ bằng số 0). Chip "Đã giao · n · k trễ" chỉ ở sổ bật giao việc.
+  // Dải tóm tắt (một hàng, cuộn ngang nếu hẹp): chỉ hiện mục có việc; chip "Đã giao · n · k trễ" nằm trong dải, chỉ ở sổ bật giao việc.
   const pills = [];
   if (nOver) pills.push(el('span', { class: 'pill crit' }, el('b', { text: nf(nOver) }), 'quá hạn'));
   if (dueToday) pills.push(el('span', { class: 'pill' }, el('b', { text: nf(dueToday) }), 'hạn nay'));
   if (drafts.length) pills.push(el('span', { class: 'pill warn' }, el('b', { text: nf(drafts.length) }), 'nháp'));
   if (delegOn()) {
-    const dg = DATA.items.filter(i => i.a && isOpen(i) && scopeOk(i.sc)), late = dg.filter(isOverdue).length;
-    pills.push(el('button', { class: 'pill btn', type: 'button', onclick: () => { UI.deleg = true; UI.sel = null; render(); scrollTo(0, 0); } },
+    const dg = DATA.items.filter(i => i.a && isOpen(i) && scopeOk(i.sc) && !hiddenRef(i.id)), late = dg.filter(isOverdue).length;
+    pills.push(el('button', { class: 'pill btn', type: 'button', onclick: () => { UI.deleg = true; render(); scrollTo(0, 0); } },
       el('b', { text: 'Đã giao · ' + nf(dg.length) }), late ? el('i', { class: 'dot', 'aria-hidden': 'true' }) : null,
       late ? el('span', { class: 'lt', text: late + ' trễ' }) : null, svgi('chev')));
   }
   if (pills.length) main.append(el('div', { class: 'pills' }, pills));
 
   if (overdue.length) {
-    main.append(secH('Quá hạn', nOver, null, 'crit'), el('div', { class: 'sec' }, overdue.map((r, n) => weekRow(r, true, '', 'over', n))));
+    main.append(secH('Quá hạn', nOver, null, 'crit'), el('div', { class: 'sec' }, overdue.map(r => taskRow(descWeek(r, true, '', 'day')))));
   }
   const emptyDays = [];
   W.days.forEach((d0, k) => {
-    const d = { label: d0.label, rows: withGhosts(d0.rows.filter(ownRow), 'd' + k) };
+    const d = { label: d0.label, rows: d0.rows.filter(ownRow).filter(shown) };
     const parts = d.label.replace('Hôm nay · ', '').split(' ');
     const wd = parts[0], dm = parts[1] || '';
     if (!d.rows.length && k > 0) { emptyDays.push(wd + ' ' + dm); return; }
@@ -801,7 +871,7 @@ function renderWeek(main) {
     const countTxt = [nEvents ? nEvents + ' lịch' : '', nTasks ? nTasks + ' việc' : ''].filter(Boolean).join(' · ');
     main.append(el('div', { class: 'sec-h' }, el('span', { class: 'nm', text: name }), el('span', { class: 'dt', text: dateTxt }),
       countTxt ? el('span', { class: 'cnt', text: countTxt }) : null));
-    main.append(d.rows.length ? el('div', { class: 'sec' }, d.rows.map((r, n) => weekRow(r, false, d.label, 'd' + k, n)))
+    main.append(d.rows.length ? el('div', { class: 'sec' }, d.rows.map(r => taskRow(descWeek(r, false, d.label, 'day'))))
       : el('div', { class: 'sec' }, el('div', { class: 'today-empty' }, tile('cal', 'event'),
         el('div', {}, el('strong', { text: 'Không có việc đến hạn hôm nay' }),
           el('p', { text: nOver ? nOver + ' việc quá hạn đang được hiển thị phía trên.' : 'Chưa có công việc hoặc lịch hẹn trong ngày.' })))));
@@ -821,16 +891,14 @@ function renderWeek(main) {
   }
 
   const noDue = open.filter(i => !i.d).sort((a, b) => urgentFirst(a, b) || (b.c || 0) - (a.c || 0));
-  // "Chưa có hạn" cũng dùng kiểu V2: giả lập dòng tuần (cột giờ ghi "Chưa có hạn", dòng phụ = nguồn + lúc nhận)
-  const ndRows = withGhosts(noDue.slice(0, 10).map(i => ({ kind: 'task', time: 'noDue', title: i.t, who: i.a || '', note: [i.src, i.c ? 'nhận ' + fmtDT(i.c) : ''].filter(Boolean).join(' · '), ref: i.id, det: '', sc: i.sc, u: i.u })), 'nd');
-  if (ndRows.length) {
+  if (noDue.length) {
     main.append(secH('Chưa có hạn', noDue.length, null, 'small'),
-      el('div', { class: 'sec' }, ndRows.map((r, n) => weekRow(r, false, '', 'nd', n))),
+      el('div', { class: 'sec' }, noDue.slice(0, 10).map(i => taskRow(descItem(i, 'day')))),
       el('div', { class: 'sec-f', text: (noDue.length > 10 ? '… và ' + (noDue.length - 10) + ' việc khác (xem tab Tất cả). ' : '') + 'Đặt hạn: reply thẻ việc trong chat, ví dụ "16h thứ 5".' }));
   }
   if (drafts.length) {
     main.append(secH('Nháp chờ chốt', drafts.length, null, 'small'),
-      el('div', { class: 'sec' }, drafts.slice(-10).reverse().map(i => item({ tile: ['clock', 'draft'], detailRef: i.id, title: i.t, sc: i.sc, u: i.u, sub: who(i) + [i.dl || 'Chưa có hạn', i.src].filter(Boolean).join(' · ') }))),
+      el('div', { class: 'sec' }, drafts.slice(-10).reverse().map(i => taskRow(descItem(i, 'date')))),
       el('div', { class: 'sec-f', text: 'Nháp chưa được nhắc. Bấm ✅ Task hoặc 📅 Lịch trên thẻ nháp, hoặc gõ /nhap.' }));
   }
   const notes = DATA.notes || [];
@@ -844,6 +912,58 @@ function renderWeek(main) {
       el('div', { class: 'sec-f', text: 'Ghi biên bản mới: gõ /note trong chat.' }));
   }
   (W.warn || []).forEach(s => main.append(el('div', { class: 'warn', text: '⚠️ ' + s })));
+}
+
+// ============================================================ TAB: Tháng này
+/** Dòng "lần lặp sắp tới" (chưa có việc trong Sheet) — chỉ để biết chuỗi sẽ rơi vào tuần nào; không vuốt xong được. */
+function descUp(s, u) {
+  const k = dayIdx(u.d);
+  return { key: 'up:' + s.id + ':' + k, ref: '', detId: '', title: s.t, ev: false, over: false, done: false, dim: true, a: WD[dayDate(k).getUTCDay()], b: dmOfDay(k), aCls: 'wa', u: 0, sc: s.sc, swipe: false,
+    text: ['Lần lặp sắp tới', seriesSub(s), fmtDay(k)].filter(Boolean).join('\n'),
+    metas: [repeatTag(s.rs), metaSpan(u.ht ? 'Hạn ' + hmOf(u.d) : ''), metaSpan('chưa tạo')] };
+}
+/**
+ * Tab "Tháng này": việc của tháng chia theo tuần (T2→CN, cắt theo ranh giới tháng), mỗi tuần một khối. Dùng DATA.items (+ lịch Google / Google Tasks của tuần hiện tại từ DATA.week).
+ * Không hiện: việc chưa có hạn, nháp, đã hủy, việc đã giao cho nhân viên.
+ */
+function renderMonth(main) {
+  const t = dayDate(dayIdx(DATA.now)), today = dayIdx(DATA.now);
+  const cur = t.getUTCFullYear() * 12 + t.getUTCMonth() + UI.mOff, y = Math.floor(cur / 12), m = cur % 12;
+  const first = Math.round(Date.UTC(y, m, 1) / DAY), last = Math.round(Date.UTC(y, m + 1, 0) / DAY);
+  const nav = (dir, label) => el('button', { class: 'icon-btn', type: 'button', 'aria-label': label, onclick: () => { UI.mOff += dir; render(); scrollTo(0, 0); } },
+    el('span', { style: 'display:inline-flex;' + (dir < 0 ? 'transform:scaleX(-1)' : ''), 'aria-hidden': 'true' }, svgi('chev')));
+  main.append(el('div', { class: 'mnav' }, nav(-1, 'Tháng trước'), el('div', { class: 'mt2', 'aria-live': 'polite', text: 'Tháng ' + (m + 1) + ' · ' + y }), nav(1, 'Tháng sau')));
+
+  const ent = [], ids = new Set(DATA.items.map(i => i.id));
+  DATA.items.forEach(i => {
+    if (!i.d || (i.st !== 'OPEN' && i.st !== 'DONE') || i.a || !scopeOk(i.sc) || hiddenRef(i.id)) return;
+    const k = dayIdx(i.d);
+    if (k >= first && k <= last) ent.push({ k, t: i.d, d: descItem(i, 'date') });
+  });
+  DATA.week.days.forEach((d0, n) => {                                 // lịch Google / Google Tasks (không có trong Sheet) của tuần hiện tại
+    const k = today + n;
+    if (k < first || k > last) return;
+    d0.rows.forEach(r => {
+      const detId = (r.ref && r.ref.indexOf('g:') !== 0 ? r.ref : '') || r.det || '';
+      if (ids.has(detId) || parseWho(r).who || !scopeOk(r.sc) || hiddenRef(r.ref)) return;
+      const mm = /^(\d+):(\d+)/.exec(r.time || '');
+      ent.push({ k, t: k * DAY - off() + (mm ? (+mm[1] * 60 + +mm[2]) * 60000 : 0), d: descWeek(r, false, d0.label, 'date', k) });
+    });
+  });
+  seriesHere().filter(s => s.st === 'RUN').forEach(s => (s.up || []).forEach(u => {   // lần lặp sắp tới chưa tạo → đúng tuần của nó
+    const k = dayIdx(u.d);
+    if (k < first || k > last || DATA.items.some(i => i.sr === s.id && i.st !== 'CANCELLED' && i.d && dayIdx(i.d) === k)) return;
+    ent.push({ k, t: u.d, d: descUp(s, u) });
+  }));
+
+  monthWeeks(y, m).forEach(w => {
+    const rows = ent.filter(e => e.k >= w.start && e.k <= w.end).sort((a, b) => a.t - b.t || String(a.d.title).localeCompare(String(b.d.title), 'vi'));
+    const isNow = UI.mOff === 0 && today >= w.start && today <= w.end;
+    main.append(el('div', { class: 'sec-h' }, el('span', { class: 'nm', text: 'Tuần ' + w.n + ' · ' + weekSpanLabel(w) }),
+      rows.length ? el('span', { class: 'cnt', text: rows.length + ' việc' }) : null, isNow ? el('span', { class: 'cnt now', text: 'Tuần này' }) : null),
+      el('div', { class: 'sec' }, rows.length ? rows.map(e => taskRow(e.d)) : el('div', { class: 'empty', text: 'Không có việc' })));
+  });
+  main.append(el('div', { class: 'quiet', text: 'Hiện việc và lịch bot đã lưu (kể cả việc đã xong, mờ hơn) và lần lặp sắp tới. Lịch Google và Google Tasks chỉ hiện trong tuần này; các tuần khác chưa có. Việc chưa có hạn và nháp xem ở tab Tuần này.' }));
 }
 
 // ============================================================ TAB 4: Lặp lại (#22)
@@ -1135,15 +1255,13 @@ function renderAll(main) {
       onclick: () => chooseFilter(f[0], '.chips [aria-pressed="true"]') })), filterSelect), listHost);
 
   const active = ['ACTIVE', 'OVERDUE', 'URGENT', 'DELEG', 'DRAFT'].indexOf(UI.filter) >= 0;
-  const base = DATA.items.filter(matchFilter).sort(active ? (a, b) => urgentFirst(a, b) || (a.d || 9e15) - (b.d || 9e15) : (a, b) => (b.c || 0) - (a.c || 0));
+  const base = DATA.items.filter(i => !hiddenRef(i.id)).filter(matchFilter).sort(active ? (a, b) => urgentFirst(a, b) || (a.d || 9e15) - (b.d || 9e15) : (a, b) => (b.c || 0) - (a.c || 0));
   function drawList() {
     const q = fold(UI.q.trim());     // gõ không dấu vẫn tìm ra: 'bao cao' → 'Báo cáo'
     const list = q ? base.filter(i => fold(i.t + ' ' + i.src + ' ' + (i.a || '')).indexOf(q) >= 0) : base;
     const shown = list.slice(0, UI.limit);
     listHost.replaceChildren(...[secH(list.length + ' việc'),
-      list.length ? el('div', { class: 'sec' }, shown.map(i => item({
-        ref: isOpen(i) ? i.id : null, detailRef: i.id, tile: typeTile(i),
-        title: i.t, sc: i.sc, u: i.u, sub: who(i) + [i.dl || 'Chưa có hạn', i.src].filter(Boolean).join(' · '), tail: badge(i) })))
+      list.length ? el('div', { class: 'sec' }, shown.map(i => taskRow(descItem(i, 'date'))))
         : el('div', { class: 'sec' }, el('div', { class: 'empty', text: 'Không có việc phù hợp.' })),
       list.length > shown.length ? el('button', { class: 'more', type: 'button', text: 'Xem thêm ' + (list.length - shown.length) + ' việc',
         onclick: () => { UI.limit += 40; drawList(); } }) : null].filter(Boolean));
@@ -1172,7 +1290,8 @@ function render() {
   setSubtitle(WDN[WD[dd.getUTCDay()]] + ', ' + dd.getUTCDate() + ' tháng ' + (dd.getUTCMonth() + 1) +
     ' · cập nhật ' + DATA.nowLabel.split(' ')[0]);
   main.replaceChildren();
-  ({ week: renderWeek, stats: renderStats, all: renderAll, repeat: renderRepeat })[UI.tab](main);
+  ({ week: renderWeek, stats: renderStats, all: renderAll, repeat: renderRepeat, month: renderMonth })[UI.tab](main);
+  maybeHint();
 }
 function setSubtitle(text) {
   const sub = document.getElementById('sub');
@@ -1236,7 +1355,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
     };
     syncInsets();
     w.onEvent('safeAreaChanged', syncInsets); w.onEvent('contentSafeAreaChanged', syncInsets);
-    if (typeof w.disableVerticalSwipes === 'function' && typeof w.isVersionAtLeast === 'function' && w.isVersionAtLeast('7.7')) w.disableVerticalSwipes();
+    if (typeof w.disableVerticalSwipes === 'function') { try { w.disableVerticalSwipes(); } catch (e) { /* Telegram cũ */ } }
     w.expand(); w.onEvent('themeChanged', () => applyThemeParams(w.themeParams));
   } catch (e) { console.error('Telegram initialization failed', e); } };
   if (window.Telegram && window.Telegram.WebApp) initTelegram();
