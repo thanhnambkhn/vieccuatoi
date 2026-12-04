@@ -9,6 +9,8 @@
 <meta name="referrer" content="no-referrer">
 <link rel="preconnect" href="https://telegram.org" crossorigin>
 <link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<script defer src="https://cdn.jsdelivr.net/npm/vue@3.4.21/dist/vue.global.prod.js" integrity="sha384-6pS1WSZJY7wOk6qQTa9C9U2W1/qzqL7iYoMil7qn9KFeN5fZDAwIExgCd7U5AH+X" crossorigin="anonymous"></script>
 <script async id="tgWebAppScript" src="https://telegram.org/js/telegram-web-app.js"></script>
 <!--
   index.html — Bảng việc (Telegram Mini App) chạy trên trang riêng (GitHub Pages). File này được sinh từ Dashboard.html.
@@ -258,7 +260,8 @@
   .tabs button[aria-pressed="true"] { background: var(--section); color: var(--text); font-weight: 600; }
   .icon-btn:disabled { opacity: 1; cursor: progress; }
   #btnRefresh { width: 30px; height: 34px; border: 0; background: transparent; border-radius: 8px; font-size: 18px; margin-left: -2px; }
-  #btnRefresh:active { background: var(--wash); }  .icon-btn:disabled svg { animation: reload-spin 1s linear infinite; }
+  #btnRefresh:active { background: var(--wash); }
+  .icon-btn:disabled svg { animation: reload-spin 1s linear infinite; }
   .pull-status { text-align: center; color: var(--sub); font-size: 12px; padding: 4px 16px; }
   @keyframes reload-spin { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .icon-btn:disabled svg { animation: none; } }
@@ -326,7 +329,8 @@
         <button type="button" role="tab" data-tab="all" aria-selected="false">Tất cả</button>
         <button type="button" role="tab" data-tab="repeat" aria-selected="false">Lặp lại</button>
       </div>
-      <button class="icon-btn" id="btnRefresh" type="button" aria-label="Làm mới" title="Làm mới"></button>    </div>
+      <button class="icon-btn" id="btnRefresh" type="button" aria-label="Làm mới" title="Làm mới"></button>
+    </div>
     <div class="pull-status" id="pullStatus" role="status" hidden></div>
   </div>
   <main id="main"><div class="quiet load-status" role="status">Đang tải bảng việc…</div></main>
@@ -338,6 +342,62 @@
   <p id="detailText"></p>
   <div class="sheet-acts"><button class="sheet-done" id="sheetDone" type="button" hidden>✓ Xong</button><form method="dialog"><button class="sheet-close">Đóng</button></form></div>
 </dialog>
+
+<!-- Mẫu giao diện Vue (tab Lặp lại). Logic ở script bên dưới: RepeatTab / SeriesRow. -->
+<template id="tpl-repeat">
+  <template v-if="!series.length">
+    <div class="sec" style="margin-top:12px"><div class="empty">Chưa có việc lặp nào.</div></div>
+    <div class="rp-help">Tạo chuỗi mới: gõ trong chat, ví dụ “17h45 thứ 4 hàng tuần đón con”.</div>
+  </template>
+  <template v-else>
+    <div class="pills">
+      <span class="pill"><b>{{ nf(run.length) }}</b>đang chạy</span>
+      <span v-if="paused.length" class="pill"><b>{{ nf(paused.length) }}</b>tạm dừng</span>
+    </div>
+    <template v-if="run.length">
+      <div class="sec-h"><span class="nm">Đang chạy</span><span class="cnt">{{ run.length }}</span></div>
+      <div class="sec"><series-row v-for="s in run" :key="s.id" :s="s" :open="open === s.id" @toggle="toggle(s.id)"></series-row></div>
+    </template>
+    <template v-if="paused.length">
+      <div class="sec-h small"><span class="nm">Tạm dừng · {{ paused.length }}</span></div>
+      <div class="sec"><series-row v-for="s in paused" :key="s.id" :s="s" :open="open === s.id" @toggle="toggle(s.id)"></series-row></div>
+    </template>
+    <div class="rp-legend" aria-hidden="true">
+      <span v-for="k in dotKeys" :key="k"><i class="rp-d" :class="k"></i>{{ dotLabel[k] }}</span>
+    </div>
+    <div class="rp-help">Tạo chuỗi mới: gõ trong chat, ví dụ “17h45 thứ 4 hàng tuần đón con”. Chạm một chuỗi để xem các lần tới.</div>
+  </template>
+</template>
+
+<template id="tpl-series-row">
+  <div class="rp-wrap" :class="{ open: open, paused: paused }">
+    <button type="button" class="rp-row" :aria-expanded="String(open)" @click="$emit('toggle')">
+      <div class="rp-ti" :class="{ paused: paused }" aria-hidden="true"><ico :name="paused ? 'pause' : 'repeat'"></ico></div>
+      <div class="rp-bd">
+        <div class="rp-t">{{ s.t }}</div>
+        <div class="rp-s">{{ sub }}</div>
+        <div v-if="!paused && s.h && s.h.length" class="rp-ds" role="img" :aria-label="dotsLabel">
+          <i v-for="(k, i) in s.h" :key="i" class="rp-d" :class="k" aria-hidden="true"></i>
+          <span v-if="s.n" class="lbl" aria-hidden="true">{{ s.ok }}/{{ s.n }} đúng hạn</span>
+        </div>
+      </div>
+      <div v-if="!paused" class="rp-tl">
+        <template v-if="tail.a">
+          <span v-if="tail.now" class="now">{{ tail.a }}</span><template v-else>{{ tail.a }}</template><br>
+        </template>
+        {{ tail.b }}
+      </div>
+    </button>
+    <div v-if="open" class="rp-more">
+      <template v-if="ups.length">
+        <h4>Các lần tới</h4>
+        <div class="rp-up"><template v-for="(u, i) in ups" :key="i"><span class="dd">{{ u.day }}</span><span>{{ u.text }}</span></template></div>
+      </template>
+      <h4 v-else>{{ paused ? 'Đang tạm dừng' : 'Không còn lần tới' }}</h4>
+      <div class="rp-acts"><button type="button" class="rp-ab" @click="editInChat">Sửa trong chat</button></div>
+    </div>
+  </div>
+</template>
 
 <script>
 const _P = new URLSearchParams(location.search);
@@ -430,7 +490,8 @@ const PATHS = {
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
   alert: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.5"/>',
   repeat: '<path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h16"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/>',
-  pause: '<path d="M9 6v12M15 6v12"/>',};
+  pause: '<path d="M9 6v12M15 6v12"/>',
+};
 function svgi(name) { const x = sv('svg', { class: 'i', viewBox: '0 0 24 24', 'aria-hidden': 'true' }); x.innerHTML = PATHS[name] || ''; return x; }
 const tile = (name, cls) => el('span', { class: 'tile ' + (cls || ''), 'aria-hidden': 'true' }, svgi(name));
 
@@ -904,7 +965,7 @@ function renderWeek(main) {
   const later = seriesHere().filter(s => s.st === 'RUN' && s.next && dayIdx(s.next) >= weekEnd).sort((a, b) => a.next - b.next);
   if (later.length) {
     main.append(secH('Lặp lại sắp tới · ngoài tuần', null, null, 'small'),
-      el('div', { class: 'sec' }, later.slice(0, 8).map(s => seriesRow(s, { compact: true }))),
+      el('div', { class: 'sec' }, later.slice(0, 8).map(compactSeriesRow)),
       el('div', { class: 'sec-f', text: 'Lần lặp chỉ hiện khi đến kỳ. Xem cả chuỗi ở tab Lặp lại.' }));
   }
 
@@ -998,20 +1059,12 @@ const DOT_LABEL = { ok: 'đúng hạn', late: 'trễ', miss: 'lỡ', nx: 'lần 
 function seriesSub(s) {
   return [s.rule, s.time ? s.time + (s.end ? '–' + s.end : '') : '', s.lead ? 'nhắc trước ' + s.lead : ''].filter(Boolean).join(' · ');
 }
-/** Ô bên phải: "Hôm nay / 17:45" (màu nổi) hoặc "T4 / 23/12". */
-function seriesTail(s) {
-  if (!s.next) return el('div', { class: 'rp-tl', text: s.st === 'PAUSED' ? '' : '—' });
+/** Ô bên phải: "Hôm nay / 17:45" (now = màu nổi) hoặc "T4 / 23/12". a rỗng → chỉ có b. */
+function seriesTailParts(s) {
+  if (!s.next) return { now: false, a: '', b: s.st === 'PAUSED' ? '' : '—' };
   const di = dayIdx(s.next), d = dayDate(di);
-  if (di === dayIdx(DATA.now)) return el('div', { class: 'rp-tl' }, el('span', { class: 'now', text: 'Hôm nay' }), el('br'), s.nh ? hmOf(s.next) : 'Cả ngày');
-  return el('div', { class: 'rp-tl' }, WD[d.getUTCDay()], el('br'), pad(d.getUTCDate()) + '/' + pad(d.getUTCMonth() + 1));
-}
-/** Chấm lịch sử (Task): ≤ 6 trạng thái gần nhất + "k/n đúng hạn". */
-function seriesDots(s) {
-  if (!s.h || !s.h.length) return null;
-  const desc = s.h.map(k => DOT_LABEL[k]).join(', ');
-  return el('div', { class: 'rp-ds', role: 'img', 'aria-label': 'Các lần gần nhất: ' + desc },
-    s.h.map(k => el('i', { class: 'rp-d ' + k, 'aria-hidden': 'true' })),
-    s.n ? el('span', { class: 'lbl', 'aria-hidden': 'true', text: s.ok + '/' + s.n + ' đúng hạn' }) : null);
+  if (di === dayIdx(DATA.now)) return { now: true, a: 'Hôm nay', b: s.nh ? hmOf(s.next) : 'Cả ngày' };
+  return { now: false, a: WD[d.getUTCDay()], b: pad(d.getUTCDate()) + '/' + pad(d.getUTCMonth() + 1) };
 }
 /** "Sửa trong chat": về lại khung chat của bot (đóng Mini App); mở bằng trình duyệt thì hướng dẫn. Dashboard đợt này chỉ đọc. */
 function editInChat() {
@@ -1019,51 +1072,65 @@ function editInChat() {
   if (w && w.initData) { try { w.close(); return; } catch (e) { /* rơi xuống hướng dẫn */ } }
   toast('Mở bot, gõ /lap rồi chọn chuỗi để sửa.');
 }
-/**
- * Một chuỗi. Chạm → mở (mỗi lúc một chuỗi): 3 lần tới (ngày bị dời có lý do, còn lại mốc nhắc đầu tiên) + nút "Sửa trong chat".
- * o.compact: dòng gọn ở Tuần này (không chấm, không mở được — chạm chuyển sang tab Lặp lại).
- */
-function seriesRow(s, o) {
-  o = o || {};
-  const paused = s.st === 'PAUSED', isOpenRow = !o.compact && UI.rpOpen === s.id;
-  const body = el('div', { class: 'rp-bd' }, el('div', { class: 'rp-t', text: s.t }),
-    el('div', { class: 'rp-s', text: o.compact ? s.rs : seriesSub(s) }), o.compact || paused ? null : seriesDots(s));
-  const row = el('button', { type: 'button', class: 'rp-row', 'aria-expanded': o.compact ? null : String(isOpenRow),
-    onclick: () => { if (o.compact) { UI.tab = 'repeat'; UI.rpOpen = s.id; render(); scrollTo(0, 0); return; }
-      UI.rpOpen = isOpenRow ? null : s.id; render(); } },
-    el('div', { class: 'rp-ti' + (paused ? ' paused' : ''), 'aria-hidden': 'true' }, svgi(paused ? 'pause' : 'repeat')), body,
-    paused ? null : seriesTail(s));
-  const wrap = el('div', { class: 'rp-wrap' + (isOpenRow ? ' open' : '') + (paused ? ' paused' : '') }, row);
-  if (isOpenRow) {
-    const lines = [];
-    (s.up || []).forEach(u => {
-      lines.push(el('span', { class: 'dd', text: fmtDay(dayIdx(u.d)) }),
-        el('span', { text: u.sh || (u.rm ? 'nhắc ' + hmShort(u.rm) + ' ' + fmtDay(dayIdx(u.rm)) : (u.ht ? hmOf(u.d) : 'không nhắc')) }));
-    });
-    wrap.append(el('div', { class: 'rp-more' },
-      lines.length ? [el('h4', { text: 'Các lần tới' }), el('div', { class: 'rp-up' }, lines)] : el('h4', { text: paused ? 'Đang tạm dừng' : 'Không còn lần tới' }),
-      el('div', { class: 'rp-acts' }, el('button', { type: 'button', class: 'rp-ab', text: 'Sửa trong chat', onclick: editInChat }))));
-  }
-  return wrap;
+/** Dòng gọn ở Tuần này ("Lặp lại sắp tới · ngoài tuần"): không mở được — chạm chuyển sang tab Lặp lại và mở chuỗi đó. */
+function compactSeriesRow(s) {
+  const t = seriesTailParts(s);
+  const tail = el('div', { class: 'rp-tl' }, t.a ? [t.now ? el('span', { class: 'now', text: t.a }) : t.a, el('br')] : null, t.b);
+  return el('div', { class: 'rp-wrap' }, el('button', { type: 'button', class: 'rp-row',
+    onclick: () => { UI.tab = 'repeat'; UI.rpOpen = s.id; render(); scrollTo(0, 0); } },
+    el('div', { class: 'rp-ti', 'aria-hidden': 'true' }, svgi('repeat')),
+    el('div', { class: 'rp-bd' }, el('div', { class: 'rp-t', text: s.t }), el('div', { class: 'rp-s', text: s.rs })), tail));
 }
-function renderRepeat(main) {
-  const all = seriesHere(), run = all.filter(s => s.st === 'RUN'), paused = all.filter(s => s.st === 'PAUSED');
-  if (!all.length) {
-    main.append(el('div', { class: 'sec', style: 'margin-top:12px' }, el('div', { class: 'empty', text: 'Chưa có việc lặp nào.' })),
-      el('div', { class: 'rp-help', text: 'Tạo chuỗi mới: gõ trong chat, ví dụ “17h45 thứ 4 hàng tuần đón con”.' }));
-    return;
-  }
-  const pills = [];
-  pills.push(el('span', { class: 'pill' }, el('b', { text: nf(run.length) }), 'đang chạy'));
-  if (paused.length) pills.push(el('span', { class: 'pill' }, el('b', { text: nf(paused.length) }), 'tạm dừng'));
-  main.append(el('div', { class: 'pills' }, pills));
-  run.sort((a, b) => (a.next || 9e15) - (b.next || 9e15));
-  if (run.length) main.append(secH('Đang chạy', run.length), el('div', { class: 'sec' }, run.map(s => seriesRow(s))));
-  if (paused.length) main.append(secH('Tạm dừng · ' + paused.length, null, null, 'small'), el('div', { class: 'sec' }, paused.map(s => seriesRow(s))));
-  main.append(el('div', { class: 'rp-legend', 'aria-hidden': 'true' },
-    ['ok', 'late', 'miss', 'nx'].map(k => el('span', {}, el('i', { class: 'rp-d ' + k }), DOT_LABEL[k]))),
-    el('div', { class: 'rp-help', text: 'Tạo chuỗi mới: gõ trong chat, ví dụ “17h45 thứ 4 hàng tuần đón con”. Chạm một chuỗi để xem các lần tới.' }));
+
+// ---- Vue: tab Lặp lại là component đầu tiên viết bằng Vue (mẫu HTML ở <template id="tpl-…"> cuối <body>).
+// render() gỡ app cũ rồi gắn lại với số liệu mới; trạng thái mở/đóng của chuỗi giữ ở UI.rpOpen để không mất khi tải lại số liệu.
+let vueApp = null;
+function unmountVue() { if (vueApp) { vueApp.unmount(); vueApp = null; } }
+function mountVue(main, component, props) {
+  if (!window.Vue) { main.append(el('div', { class: 'quiet load-status', role: 'status', text: '⚠️ Không tải được thư viện giao diện. Kiểm tra mạng rồi mở lại bảng.' })); return; }
+  const host = el('div');
+  main.append(host);
+  vueApp = Vue.createApp(component, props);
+  vueApp.mount(host);
 }
+const Ico = {
+  props: { name: String },
+  computed: { paths() { return PATHS[this.name] || ''; } },
+  template: '<svg class="i" viewBox="0 0 24 24" aria-hidden="true" v-html="paths"></svg>',
+};
+const SeriesRow = {
+  components: { Ico },
+  props: { s: Object, open: Boolean },
+  emits: ['toggle'],
+  template: '#tpl-series-row',
+  computed: {
+    paused() { return this.s.st === 'PAUSED'; },
+    sub() { return seriesSub(this.s); },
+    tail() { return seriesTailParts(this.s); },
+    dotsLabel() { return 'Các lần gần nhất: ' + (this.s.h || []).map(k => DOT_LABEL[k]).join(', '); },
+    /** Các lần tới: ngày bị dời có lý do (u.sh), còn lại mốc nhắc đầu tiên (u.rm) hoặc giờ hạn. */
+    ups() {
+      return (this.s.up || []).map(u => ({ day: fmtDay(dayIdx(u.d)),
+        text: u.sh || (u.rm ? 'nhắc ' + hmShort(u.rm) + ' ' + fmtDay(dayIdx(u.rm)) : (u.ht ? hmOf(u.d) : 'không nhắc')) }));
+    },
+  },
+  methods: { editInChat },
+};
+const RepeatTab = {
+  components: { SeriesRow },
+  props: { series: Array },
+  template: '#tpl-repeat',
+  data: () => ({ open: UI.rpOpen, dotLabel: DOT_LABEL, dotKeys: ['ok', 'late', 'miss', 'nx'] }),
+  computed: {
+    run() { return this.series.filter(s => s.st === 'RUN').sort((a, b) => (a.next || 9e15) - (b.next || 9e15)); },
+    paused() { return this.series.filter(s => s.st === 'PAUSED'); },
+  },
+  methods: {
+    nf,
+    toggle(id) { this.open = this.open === id ? null : id; UI.rpOpen = this.open; },
+  },
+};
+function renderRepeat(main) { mountVue(main, RepeatTab, { series: seriesHere() }); }
 
 // ============================================================ TAB 2: Thống kê
 function renderStats(main) {
@@ -1292,6 +1359,7 @@ function renderAll(main) {
 // ============================================================ khung chung
 function render() {
   const main = document.getElementById('main');
+  unmountVue();
   document.querySelectorAll('.top .tabs button').forEach(b => {
     b.setAttribute('aria-selected', String(b.dataset.tab === UI.tab));
     b.tabIndex = b.dataset.tab === (UI.tab === 'stats' ? 'week' : UI.tab) ? 0 : -1;
@@ -1377,7 +1445,8 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
     syncInsets();
     w.onEvent('safeAreaChanged', syncInsets); w.onEvent('contentSafeAreaChanged', syncInsets);
     if (typeof w.disableVerticalSwipes === 'function') { try { w.disableVerticalSwipes(); } catch (e) { /* Telegram cũ */ } }
-    w.expand(); w.onEvent('themeChanged', () => applyThemeParams(w.themeParams));  } catch (e) { console.error('Telegram initialization failed', e); } };
+    w.expand(); w.onEvent('themeChanged', () => applyThemeParams(w.themeParams));
+  } catch (e) { console.error('Telegram initialization failed', e); } };
   if (window.Telegram && window.Telegram.WebApp) initTelegram();
   else document.getElementById('tgWebAppScript').addEventListener('load', initTelegram, { once: true });
 if (hasGAS() && google.script.url) google.script.url.getLocation(loc => applyTelegramTheme(loc.hash));
