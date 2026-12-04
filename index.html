@@ -258,11 +258,7 @@
   .tabs button[aria-pressed="true"] { background: var(--section); color: var(--text); font-weight: 600; }
   .icon-btn:disabled { opacity: 1; cursor: progress; }
   #btnRefresh { width: 30px; height: 34px; border: 0; background: transparent; border-radius: 8px; font-size: 18px; margin-left: -2px; }
-  #btnRefresh:active { background: var(--wash); }
-  #btnFull { width: 30px; height: 34px; border: 0; background: transparent; border-radius: 8px; font-size: 17px; }
-  #btnFull:active { background: var(--wash); }
-  #btnFull[hidden] { display: none; }
-  .icon-btn:disabled svg { animation: reload-spin 1s linear infinite; }
+  #btnRefresh:active { background: var(--wash); }  .icon-btn:disabled svg { animation: reload-spin 1s linear infinite; }
   .pull-status { text-align: center; color: var(--sub); font-size: 12px; padding: 4px 16px; }
   @keyframes reload-spin { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .icon-btn:disabled svg { animation: none; } }
@@ -302,6 +298,22 @@
   .rp-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 14px 22px 0; font-size: 12.5px; color: var(--sub); }
   .rp-legend span { display: inline-flex; align-items: center; gap: 5px; }
   .rp-help { font-size: 13px; color: var(--sub); padding: 10px 22px 0; line-height: 1.45; }
+
+  /* Màn hình rộng (tablet / Telegram Desktop): nới khung theo chiều rộng cửa sổ thay vì cố định 430px */
+  @media (min-width: 600px) {
+    .app { max-width: 760px; }
+    .stats { grid-template-columns: repeat(4, 1fr); }
+    .detail-sheet { width: min(560px, calc(100% - 48px)); }
+    .toast { max-width: 520px; }
+  }
+  @media (min-width: 1000px) {
+    .app { max-width: 920px; }
+    .top, .sec-h { padding-left: 24px; padding-right: 24px; }
+    .sec, .more, .warn { margin-left: 24px; margin-right: 24px; }
+    .pills, .chips, .stats { padding-left: 24px; padding-right: 24px; }
+    .search { margin-left: 24px; margin-right: 24px; }
+    .more { width: calc(100% - 48px); }
+  }
 </style>
 </head>
 <body>
@@ -314,9 +326,7 @@
         <button type="button" role="tab" data-tab="all" aria-selected="false">Tất cả</button>
         <button type="button" role="tab" data-tab="repeat" aria-selected="false">Lặp lại</button>
       </div>
-      <button class="icon-btn" id="btnRefresh" type="button" aria-label="Làm mới" title="Làm mới"></button>
-      <button class="icon-btn" id="btnFull" type="button" aria-label="Toàn màn hình" title="Toàn màn hình" hidden></button>
-    </div>
+      <button class="icon-btn" id="btnRefresh" type="button" aria-label="Làm mới" title="Làm mới"></button>    </div>
     <div class="pull-status" id="pullStatus" role="status" hidden></div>
   </div>
   <main id="main"><div class="quiet load-status" role="status">Đang tải bảng việc…</div></main>
@@ -420,10 +430,7 @@ const PATHS = {
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
   alert: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.5"/>',
   repeat: '<path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h16"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/>',
-  pause: '<path d="M9 6v12M15 6v12"/>',
-  expand: '<path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/>',
-  shrink: '<path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/>',
-};
+  pause: '<path d="M9 6v12M15 6v12"/>',};
 function svgi(name) { const x = sv('svg', { class: 'i', viewBox: '0 0 24 24', 'aria-hidden': 'true' }); x.innerHTML = PATHS[name] || ''; return x; }
 const tile = (name, cls) => el('span', { class: 'tile ' + (cls || ''), 'aria-hidden': 'true' }, svgi(name));
 
@@ -1370,20 +1377,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
     syncInsets();
     w.onEvent('safeAreaChanged', syncInsets); w.onEvent('contentSafeAreaChanged', syncInsets);
     if (typeof w.disableVerticalSwipes === 'function') { try { w.disableVerticalSwipes(); } catch (e) { /* Telegram cũ */ } }
-    w.expand(); w.onEvent('themeChanged', () => applyThemeParams(w.themeParams));
-    const full = document.getElementById('btnFull');
-    if (full && typeof w.requestFullscreen === 'function' && w.isVersionAtLeast && w.isVersionAtLeast('8.0')) {
-      const sync = () => {
-        const on = !!w.isFullscreen, label = on ? 'Thoát toàn màn hình' : 'Toàn màn hình';
-        full.replaceChildren(svgi(on ? 'shrink' : 'expand'));
-        full.setAttribute('aria-label', label); full.title = label;
-      };
-      full.hidden = false; sync();
-      full.addEventListener('click', () => { try { if (w.isFullscreen) w.exitFullscreen(); else w.requestFullscreen(); } catch (e) { toast('Không bật được toàn màn hình'); } });
-      w.onEvent('fullscreenChanged', sync);
-      w.onEvent('fullscreenFailed', () => toast('Không bật được toàn màn hình'));
-    }
-  } catch (e) { console.error('Telegram initialization failed', e); } };
+    w.expand(); w.onEvent('themeChanged', () => applyThemeParams(w.themeParams));  } catch (e) { console.error('Telegram initialization failed', e); } };
   if (window.Telegram && window.Telegram.WebApp) initTelegram();
   else document.getElementById('tgWebAppScript').addEventListener('load', initTelegram, { once: true });
 if (hasGAS() && google.script.url) google.script.url.getLocation(loc => applyTelegramTheme(loc.hash));
