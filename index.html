@@ -66,8 +66,6 @@
   .icon-btn:active { background: var(--wash); }
   .top { position: sticky; top: max(env(safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px), var(--tg-content-safe-area-inset-top, 0px)); z-index: 5; padding: 4px 16px 3px; background: color-mix(in srgb, var(--page) 94%, transparent);
     -webkit-backdrop-filter: saturate(1.8) blur(14px); backdrop-filter: saturate(1.8) blur(14px); }
-  .top-row { display: flex; align-items: center; gap: 2px; }
-  .top-row .tabs { flex: 1; min-width: 0; }
   .tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; background: var(--wash); border-radius: 12px; padding: 3px; }
   .tabs button { border: 0; background: transparent; padding: 5px 0; border-radius: 9px; font-size: 13px; font-weight: 500; cursor: pointer; color: var(--sub); min-height: 34px; }
   .top .tabs button { font-size: 13px; letter-spacing: -.01em; white-space: nowrap; }   /* 4 tab đều nhau; Thống kê mở từ link ở hàng tháng của tab Tháng */
@@ -259,8 +257,6 @@
     max-width: calc(100% - 32px); overflow-wrap: anywhere; padding: 10px 16px; border-radius: 20px; font-size: 14px; font-weight: 500; z-index: 30; box-shadow: 0 6px 24px rgba(0,0,0,.25); }
   .tabs button[aria-pressed="true"] { background: var(--section); color: var(--text); font-weight: 600; }
   .icon-btn:disabled { opacity: 1; cursor: progress; }
-  #btnRefresh { width: 30px; height: 34px; border: 0; background: transparent; border-radius: 8px; font-size: 18px; margin-left: -2px; }
-  #btnRefresh:active { background: var(--wash); }
   .icon-btn:disabled svg { animation: reload-spin 1s linear infinite; }
   .pull-status { text-align: center; color: var(--sub); font-size: 12px; padding: 4px 16px; }
   @keyframes reload-spin { to { transform: rotate(360deg); } }
@@ -322,14 +318,11 @@
 <body>
 <div class="app">
   <div class="top">
-    <div class="top-row">
-      <div class="tabs" role="tablist">
-        <button type="button" role="tab" data-tab="week" aria-selected="true">Tuần</button>
-        <button type="button" role="tab" data-tab="month" aria-selected="false">Tháng</button>
-        <button type="button" role="tab" data-tab="all" aria-selected="false">Tất cả</button>
-        <button type="button" role="tab" data-tab="repeat" aria-selected="false">Lặp lại</button>
-      </div>
-      <button class="icon-btn" id="btnRefresh" type="button" aria-label="Làm mới" title="Làm mới"></button>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="week" aria-selected="true">Tuần</button>
+      <button type="button" role="tab" data-tab="month" aria-selected="false">Tháng</button>
+      <button type="button" role="tab" data-tab="all" aria-selected="false">Tất cả</button>
+      <button type="button" role="tab" data-tab="repeat" aria-selected="false">Lặp lại</button>
     </div>
     <div class="pull-status" id="pullStatus" role="status" hidden></div>
   </div>
@@ -656,9 +649,6 @@ const errMsg = e => (e && e.message) ? e.message : String(e);
 function setBusy(b) {
   dataBusy = b;
   document.getElementById('main').setAttribute('aria-busy', String(b));
-  const button = document.getElementById('btnRefresh');
-  button.disabled = b;
-  button.setAttribute('aria-label', b ? 'Đang cập nhật' : 'Làm mới');
 }
 function loadDashboardData(force) {
   return new Promise((resolve, reject) => {
@@ -1397,8 +1387,6 @@ document.querySelector('[role="tablist"]').addEventListener('keydown', ev => {
     (index + (ev.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
   tabs[next].focus(); tabs[next].click();
 });
-document.getElementById('btnRefresh').appendChild(svgi('refresh'));
-document.getElementById('btnRefresh').addEventListener('click', () => refresh(false, true));
 /** Kéo xuống ở đầu trang để tải lại (giống iOS): chỉ nhận cử chỉ kéo xuống khi đang ở đỉnh trang, đủ xa mới tải. */
 function setupPullRefresh() {
   const status = document.getElementById('pullStatus');
@@ -1406,7 +1394,7 @@ function setupPullRefresh() {
   const reset = () => { start = null; pulling = false; distance = 0; status.hidden = true; status.textContent = ''; };
   document.addEventListener('touchstart', ev => {
     reset();
-    if (ev.touches.length !== 1 || window.scrollY > 0 || document.getElementById('btnRefresh').disabled ||
+    if (ev.touches.length !== 1 || window.scrollY > 0 || dataBusy ||
         document.querySelector('dialog[open]') || ev.target.closest('button, input, a, .chips, .chart')) return;
     start = { x: ev.touches[0].clientX, y: ev.touches[0].clientY };
   }, { passive: true });
@@ -1423,7 +1411,7 @@ function setupPullRefresh() {
   document.addEventListener('touchend', () => {
     const ready = pulling && distance >= 80;
     reset();
-    if (ready && !document.getElementById('btnRefresh').disabled && !document.querySelector('dialog[open]')) refresh(false, true);
+    if (ready && !dataBusy && !document.querySelector('dialog[open]')) refresh(false, true);
   }, { passive: true });
   document.addEventListener('touchcancel', reset, { passive: true });
 }
