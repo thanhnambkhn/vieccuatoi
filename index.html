@@ -66,9 +66,9 @@
   .icon-btn:active { background: var(--wash); }
   .top { position: sticky; top: max(env(safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px), var(--tg-content-safe-area-inset-top, 0px)); z-index: 5; padding: 4px 16px 3px; background: color-mix(in srgb, var(--page) 94%, transparent);
     -webkit-backdrop-filter: saturate(1.8) blur(14px); backdrop-filter: saturate(1.8) blur(14px); }
-  .tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; background: var(--wash); border-radius: 12px; padding: 3px; }
+  .tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; background: var(--wash); border-radius: 12px; padding: 3px; }
   .tabs button { border: 0; background: transparent; padding: 5px 0; border-radius: 9px; font-size: 13px; font-weight: 500; cursor: pointer; color: var(--sub); min-height: 34px; }
-  .top .tabs button { font-size: 13px; letter-spacing: -.01em; white-space: nowrap; }   /* 4 tab đều nhau; Thống kê mở từ link ở hàng tháng của tab Tháng */
+  .top .tabs button { font-size: 12.5px; letter-spacing: -.02em; white-space: nowrap; padding-left: 0; padding-right: 0; overflow: hidden; }   /* 5 tab đều nhau */
   .tabs button[aria-selected="true"] { background: var(--section); color: var(--text); font-weight: 600; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
   :root[data-theme="dark"] .tabs button:is([aria-selected="true"], [aria-pressed="true"]) { background: rgba(255,255,255,.16); box-shadow: none; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tabs button:is([aria-selected="true"], [aria-pressed="true"]) { background: rgba(255,255,255,.16); box-shadow: none; } }
@@ -76,8 +76,7 @@
   /* Tab Tháng này */
   .mnav { display: flex; align-items: center; padding: 4px 8px 0 8px; }
   .mnav .mgrp { display: flex; align-items: center; flex: 1; min-width: 0; }
-  .mnav .stat-link { flex: none; min-height: 44px; padding: 0 8px 0 12px; border: 0; background: transparent; color: var(--accent); font-size: 15px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 2px; }
-  .mnav .stat-link:active { opacity: .6; }
+  .mnav > .chip { flex: none; margin-right: 8px; }
   .mnav .mt2 { font-size: 17px; font-weight: 600; letter-spacing: -.02em; }
   .mnav .icon-btn { border-color: transparent; background: transparent; }
   .sec-h .cnt.now { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--section)); }
@@ -362,6 +361,7 @@
       <button type="button" role="tab" data-tab="month" aria-selected="false">Tháng</button>
       <button type="button" role="tab" data-tab="all" aria-selected="false">Tất cả</button>
       <button type="button" role="tab" data-tab="repeat" aria-selected="false">Lặp lại</button>
+      <button type="button" role="tab" data-tab="stats" aria-selected="false">Thống kê</button>
     </div>
     <div class="pull-status" id="pullStatus" role="status" hidden></div>
   </div>
@@ -1140,12 +1140,11 @@ function renderMonth(main) {
   const nav = (dir, label) => el('button', { class: 'icon-btn', type: 'button', 'aria-label': label, onclick: () => { UI.mOff += dir; UI.mScroll = true; render(); scrollTo(0, 0); } },
     el('span', { style: 'display:inline-flex;' + (dir < 0 ? 'transform:scaleX(-1)' : ''), 'aria-hidden': 'true' }, svgi('chev')));
   main.append(el('div', { class: 'mnav' }, el('div', { class: 'mgrp' }, nav(-1, 'Tháng trước'), el('div', { class: 'mt2', 'aria-live': 'polite', text: 'Tháng ' + (m + 1) + ' · ' + y }), nav(1, 'Tháng sau')),
-    el('button', { class: 'stat-link', type: 'button', onclick: () => { UI.tab = 'stats'; hideTip(); render(); scrollTo(0, 0); } }, 'Thống kê', svgi('chev'))));
+    el('button', { class: 'chip', type: 'button', 'aria-expanded': String(UI.mGrid), 'aria-controls': 'mgrid',
+      text: 'Lịch ' + (UI.mGrid ? '▴' : '▾'), onclick: () => { UI.mGrid = !UI.mGrid; gridSavePref(UI.mGrid); render(); } })));
 
   const ym = calKey(y, m), cal = CAL[ym], calOk = calReady(ym);
   ensureCal(ym);
-  main.append(el('div', { class: 'chips', style: 'padding-top:0' }, el('button', { class: 'chip', type: 'button', 'aria-expanded': String(UI.mGrid), 'aria-controls': 'mgrid',
-    text: 'Lịch ' + (UI.mGrid ? '▴' : '▾'), onclick: () => { UI.mGrid = !UI.mGrid; gridSavePref(UI.mGrid); render(); } })));
   const gridHost = el('div');                                            // lưới vẽ sau khi gom xong dữ liệu (bên dưới), nhưng đứng trên các dòng trạng thái
   main.append(gridHost);
   if (!calOk && cal && cal.st === 'err') main.append(el('div', { class: 'warn', role: 'alert' }, 'Không tải được lịch Google: ' + cal.err + ' ',
@@ -1303,7 +1302,6 @@ function renderStats(main) {
   const leads = done.filter(i => i.ty === 'TASK' && i.c && i.dn > i.c).map(i => (i.dn - i.c) / 3600000).sort((a, b) => a - b);
   const median = leads.length ? (leads.length % 2 ? leads[(leads.length - 1) / 2] : (leads[leads.length / 2 - 1] + leads[leads.length / 2]) / 2) : null;
 
-  main.append(el('div', { class: 'mnav', style: 'padding-left:17px' }, el('div', { class: 'mt2', text: 'Thống kê' })));   // không tab nào sáng: chạm tab bất kỳ để quay lại
   // Bộ lọc khoảng (phạm vi cho mọi số liệu bên dưới)
   main.append(el('div', { class: 'seg' }, el('div', { class: 'tabs', role: 'group', 'aria-label': 'Khoảng thời gian' },
     [7, 30, 90].map(n => el('button', { type: 'button', 'aria-pressed': String(n === R), text: n + ' ngày', onclick: () => {
@@ -1519,12 +1517,12 @@ function render() {
   unmountVue();
   document.querySelectorAll('.top .tabs button').forEach(b => {
     b.setAttribute('aria-selected', String(b.dataset.tab === UI.tab));
-    b.tabIndex = b.dataset.tab === (UI.tab === 'stats' ? 'week' : UI.tab) ? 0 : -1;
+    b.tabIndex = b.dataset.tab === UI.tab ? 0 : -1;
     b.setAttribute('aria-controls', 'main');
   });
   main.setAttribute('role', 'tabpanel');
   const selTab = document.querySelector('.top [aria-selected="true"]');
-  main.setAttribute('aria-label', selTab ? selTab.textContent : 'Thống kê');
+  main.setAttribute('aria-label', selTab ? selTab.textContent : '');
   if (!DATA) {                                              // chưa có số liệu (trang riêng, lần mở đầu)
     setSubtitle('');
     main.replaceChildren(el('div', { class: 'quiet load-status' }, el('div', { role: 'status', text: LOADERR ? '⚠️ ' + LOADERR :
