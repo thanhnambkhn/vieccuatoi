@@ -186,6 +186,44 @@
   .wk .mt { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 4px; font-size: 13px; color: var(--sub); align-items: center; }
   .wk .mt .late { color: var(--critical); font-weight: 600; } .wk .mt .live { color: var(--event); font-weight: 600; }
   .pills { align-items: center; }
+  /* Dải 7 ngày T2–CN (tab Tuần): thứ, ngày, tối đa 3 chấm (xanh = lịch, vàng = task, đỏ = quá hạn); hôm nay nền accent */
+  .wstrip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 8px 16px 0; }
+  .wd { height: 56px; min-width: 0; border: 0; border-radius: 12px; background: var(--section); color: var(--text); box-shadow: var(--shadow);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0; cursor: pointer; font-variant-numeric: tabular-nums; }
+  .wd .w { font-size: 11px; line-height: 1.2; font-weight: 500; color: var(--sub); }
+  .wd .n { font-size: 15px; line-height: 1.2; font-weight: 600; }
+  .wd .ds { height: 8px; display: flex; align-items: center; justify-content: center; gap: 2px; margin-top: 1px; font-size: 9px; line-height: 8px; font-weight: 600; }
+  .dd { width: 5px; height: 5px; border-radius: 50%; flex: none; }
+  .dd.t { background: var(--task); } .dd.e { background: var(--event); } .dd.o { background: var(--critical); }
+  .wd.past .n { color: var(--sub); }
+  .wd.today { background: var(--accent); color: var(--accent-text); }
+  .wd.today .w, .wd.today .n { color: inherit; }
+  .wd.today .dd, .mgrid .c.today .dd { box-shadow: 0 0 0 1px #fff; }
+  .wd.today .dd.e, .mgrid .c.today .dd.e { background: #fff; }                    /* lịch xanh trên nền accent xanh → chấm trắng */
+  .sec-h[id], .sec.fold[id] { scroll-margin-top: 56px; }
+  /* Lưới tháng (tab Tháng): 7 cột T2→CN, mỗi ô tối đa 3 chấm; hôm nay nền đậm, tuần hiện tại nền nhạt, ngày ngoài tháng mờ */
+  .mgrid { margin: 6px 16px 0; padding: 6px 6px 4px; background: var(--section); border: 1px solid var(--sep); border-radius: 16px; box-shadow: var(--shadow); }
+  .mgrid .hd, .mgrid .row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .mgrid .hd span { text-align: center; font-size: 11px; font-weight: 500; color: var(--hint); padding: 2px 0 3px; }
+  .mgrid .row.cur { background: color-mix(in srgb, var(--accent) 9%, var(--section)); border-radius: 10px; }
+  .mgrid .c { height: 44px; min-width: 0; border: 0; border-radius: 10px; background: transparent; color: var(--text); font: inherit; padding: 0; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-variant-numeric: tabular-nums; }
+  .mgrid .c .n { font-size: 14px; font-weight: 500; line-height: 1.2; }
+  .mgrid .c .ds { height: 7px; display: flex; align-items: center; justify-content: center; gap: 2px; font-size: 9px; line-height: 7px; font-weight: 600; color: var(--sub); }
+  .mgrid .c.out { opacity: .38; }
+  .mgrid .c.today { background: var(--accent); color: var(--accent-text); }
+  .mgrid .c.today .n { font-weight: 700; } .mgrid .c.today .ds { color: inherit; }
+  .mgrid-note { margin: 4px 18px 0; font-size: 12.5px; color: var(--hint); }
+  /* Tuần đã qua, xong hết (tab Tháng): một dòng, chạm để mở */
+  .sec.fold { margin-top: 8px; }
+  .wkfold, button.sec-h.fold { display: flex; align-items: center; gap: 6px 8px; width: 100%; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .wkfold { min-height: 48px; padding: 10px 14px; }
+  .wkfold .nm { font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+  .wkfold .sm { flex: 1; min-width: 0; font-size: 13px; color: var(--good-text); }
+  .wkfold svg, button.sec-h.fold svg { color: var(--hint); font-size: 14px; }
+  button.sec-h.fold { padding: 20px 17px 9px; }
+  button.sec-h.fold svg { margin-left: auto; transform: rotate(90deg); }
+  .today-none { margin-top: 2px; }
   .pill.btn { border: 0; cursor: pointer; font-family: inherit; background: var(--section); color: var(--text); box-shadow: var(--shadow); }
   .pill.btn .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--critical); }
   .pill.btn .lt { color: var(--critical); } .pill.btn .i { width: 12px; height: 12px; stroke: var(--hint); stroke-width: 2.4; }
@@ -310,6 +348,7 @@
     .top, .sec-h { padding-left: 24px; padding-right: 24px; }
     .sec, .more, .warn { margin-left: 24px; margin-right: 24px; }
     .pills, .chips, .stats { padding-left: 24px; padding-right: 24px; }
+    .wstrip, .mgrid { margin-left: 24px; margin-right: 24px; }
     .search { margin-left: 24px; margin-right: 24px; }
     .more { width: calc(100% - 48px); }
   }
@@ -401,7 +440,7 @@ let DATA = API ? loadCache() : null;                                  // hiện 
 const DAY = 86400000, WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 // rpOpen: chuỗi đang mở ở tab Lặp lại · deleg: tab Tuần này đang xem "Đã giao" (KHÔNG nhớ — mỗi lần mở luôn về "Của tôi") ·
 // sel: dòng tuần đang chọn (✓ hiện ra) · done: việc vừa bấm xong, chờ hoàn tác → { ref: { row, over, sec, pos, next } }
-const UI = { tab: 'week', range: 30, filter: 'ACTIVE', q: '', limit: 40, deleg: false, scope: BOOK0, rpOpen: null, mOff: 0, done: {} };
+const UI = { tab: 'week', range: 30, filter: 'ACTIVE', q: '', limit: 40, deleg: false, scope: BOOK0, rpOpen: null, mOff: 0, mOpen: {}, mScroll: false, mTarget: null, mGrid: null, done: {} };
 /** Sổ việc do link mở từ bot quyết định (BOOK0 = sổ của bot đó); không có nút chọn sổ để khỏi nhầm. Link không có sổ / sổ lạ → sổ đầu (💼 Công việc). */
 // Đợt C: bỏ hàng chọn Của tôi | Đã giao | Cả hai và khóa localStorage 'dash_own_v1' (máy cũ còn khóa này thì bị bỏ qua, không ảnh hưởng).
 const pad = n => (n < 10 ? '0' : '') + n;
@@ -451,7 +490,34 @@ function weekSpanLabel(w) {
   const dm = d => p(d.getUTCDate()) + '/' + p(d.getUTCMonth() + 1);
   return w.start === w.end ? dm(b) : p(a.getUTCDate()) + (a.getUTCMonth() === b.getUTCMonth() ? '' : '/' + p(a.getUTCMonth() + 1)) + '–' + dm(b);
 }
+/**
+ * Tuần đã qua (cả tuần trước hôm nay) và mọi dòng đều đã xong, không còn việc mở / quá hạn → thu gọn thành một dòng.
+ * rows: các descriptor dòng ({ done, over }). Tuần chưa có việc nào cũng thu gọn.
+ */
+const monthWeekFold = (w, today, rows) => w.end < today && rows.every(r => r.done && !r.over);
+/**
+ * Lưới tháng: các ô T2→CN từ T2 của tuần chứa ngày 1 tới CN của tuần chứa ngày cuối (35 hoặc 42 ô; tháng 2 đủ 28 ngày bắt đầu T2 chỉ 28 ô).
+ * @return {{cells: Array<{k: number, inMonth: boolean}>, rows: number}}  k = số ngày UTC kể từ 1970 (như dayIdx())
+ */
+function monthGridCells(y, m) {
+  const D = 86400000, first = Math.round(Date.UTC(y, m, 1) / D), last = Math.round(Date.UTC(y, m + 1, 0) / D), cells = [];
+  const lead = (new Date(first * D).getUTCDay() + 6) % 7, tail = (7 - new Date(last * D).getUTCDay()) % 7;
+  for (let k = first - lead; k <= last + tail; k++) cells.push({ k, inMonth: k >= first && k <= last });
+  return { cells, rows: cells.length / 7 };
+}
+/** Lưới tháng mở hay thu: nhớ ở localStorage (khóa dash_month_grid_v1); lỗi / bị chặn → thu gọn. */
+function gridPref() { try { return localStorage.getItem('dash_month_grid_v1') === '1'; } catch (e) { return false; } }
+function gridSavePref(v) { try { localStorage.setItem('dash_month_grid_v1', v ? '1' : '0'); } catch (e) { /* bỏ qua */ } }
 // </month-core>
+// <week-core> — hàm thuần (tests/week-strip.test.cjs trích đúng đoạn này)
+/** Số ngày của Thứ Hai trong tuần chứa ngày today (số ngày UTC kể từ 1970, như dayIdx()). */
+const weekMonday = today => today - ((new Date(today * 86400000).getUTCDay() + 6) % 7);
+/**
+ * Chấm của một ngày ở dải 7 ngày. kinds: danh sách 'o' (quá hạn) | 't' (task) | 'e' (lịch), đã theo thứ tự hiển thị.
+ * Tối đa 3 chấm; thừa → more = số còn lại ("+n"). Ngày trống → không chấm.
+ */
+function stripDots(kinds) { return { dots: kinds.slice(0, 3), more: Math.max(0, kinds.length - 3) }; }
+// </week-core>
 
 function el(tag, props, ...kids) {
   const e = document.createElement(tag);
@@ -627,7 +693,7 @@ let LOADERR = '';
 let dataBusy = false;
 function saveCache(d) { if (FETCH_MODE) try { localStorage.setItem('dash_cache_v1', JSON.stringify(d)); } catch (e) { /* bỏ qua */ } }
 function loadCache() { try { return JSON.parse(localStorage.getItem('dash_cache_v1') || 'null'); } catch (e) { return null; } }
-/** op 'data' = lấy số liệu; 'done' = hoàn thành; 'details' = xem nội dung việc. */
+/** op 'data' = lấy số liệu; 'done' = hoàn thành; 'undo' = hoàn tác; 'details' = xem nội dung việc; 'cal' = lịch + task ngoài bot của cả tháng (ref = 'yyyy-mm'). */
 function server(op, ref, force) {
   if (FETCH_MODE) {
     const u = API + (API.indexOf('?') < 0 ? '?' : '&') + 'view=api&op=' + op + '&key=' + encodeURIComponent(KEY) +
@@ -642,6 +708,7 @@ function server(op, ref, force) {
     if (op === 'done') r.dashMarkDone(KEY, ref);
     else if (op === 'undo') r.dashUndo(KEY, ref);
     else if (op === 'details') r.dashItemDetails(KEY, ref);
+    else if (op === 'cal') r.dashCal(KEY, ref, force);
     else r.dashData(KEY, force);
   });
 }
@@ -662,7 +729,7 @@ function refresh(silent, force) {
   if (!canCall()) return toast('Bản xem thử');
   setBusy(true);
   return loadDashboardData(force)
-    .then(d => { DATA = d; UI.done = {}; saveCache(d); LOADERR = ''; setBusy(false); render(); if (!silent) toast('Đã cập nhật'); })
+    .then(d => { DATA = d; UI.done = {}; if (force) CAL = {}; saveCache(d); LOADERR = ''; setBusy(false); render(); if (!silent) toast('Đã cập nhật'); })
     .catch(e => { setBusy(false); if (!DATA) { LOADERR = errMsg(e); render(); } else if (!silent) toast('Lỗi: ' + errMsg(e)); });
 }
 // ============================================================ quy tắc trạng thái
@@ -899,6 +966,27 @@ function renderDelegated(main) {
 }
 
 /**
+ * Dải 7 ngày T2–CN (không sticky, cao 56px). Chấm: hôm nay/tương lai lấy từ các dòng của tuần; ngày đã qua chỉ có chấm đỏ (việc còn mở đã quá hạn, tính từ DATA.items).
+ * Chạm một ngày → cuộn tới khối ngày đó (không lọc); ngày không có khối → toast.
+ */
+function weekStrip(days, today) {
+  const mon = weekMonday(today), cells = [];
+  for (let i = 0; i < 7; i++) {
+    const di = mon + i, k = di - today;
+    const kinds = [];
+    if (k <= 0) DATA.items.forEach(it => { if (it.d && ownItem(it) && isOverdue(it) && !hiddenRef(it.id) && dayIdx(it.d) === di) kinds.push('o'); });
+    if (k >= 0 && k < days.length) days[k].rows.forEach(r => kinds.push(r.kind === 'event' ? 'e' : 't'));
+    const sd = stripDots(kinds), lbl = fmtDay(di);
+    const target = () => k >= 0 && k < days.length && (k === 0 || days[k].rows.length) ? document.getElementById('wd-' + k) : (kinds.indexOf('o') >= 0 ? document.getElementById('wk-over') : null);
+    cells.push(el('button', { type: 'button', class: 'wd' + (k === 0 ? ' today' : k < 0 ? ' past' : ''), 'aria-label': lbl + (kinds.length ? ', ' + kinds.length + ' việc' : ', không có việc'),
+      'aria-current': k === 0 ? 'date' : null,
+      onclick: () => { const t = target(); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); else toast(lbl + ' · không có việc'); } },
+      el('span', { class: 'w', text: WD[dayDate(di).getUTCDay()] }), el('span', { class: 'n', text: String(dayDate(di).getUTCDate()) }),
+      el('span', { class: 'ds', 'aria-hidden': 'true' }, sd.dots.map(c => el('i', { class: 'dd ' + c })), sd.more ? '+' + sd.more : null)));
+  }
+  return el('div', { class: 'wstrip' }, cells);
+}
+/**
  * Tab "Tuần này": quá hạn → từng ngày trong tuần (lịch + việc có hạn) → việc chưa có hạn/nháp.
  * Chế độ "Đã giao" dùng bố cục gom theo người (renderDelegated).
  */
@@ -911,12 +999,17 @@ function renderWeek(main) {
   const drafts = items.filter(i => i.st === 'DRAFT').filter(ownItem);
   const overdue = W.overdue.filter(ownRow).filter(shown);
   const nOver = overdue.length;
+  const days = W.days.map(d0 => ({ label: d0.label, rows: d0.rows.filter(ownRow).filter(shown) }));
+  const nEv = days.reduce((n, d) => n + d.rows.filter(r => r.kind === 'event').length, 0);
+  const nTk = days.reduce((n, d) => n + d.rows.length, 0) - nEv;
 
   // Dải tóm tắt (một hàng, cuộn ngang nếu hẹp): chỉ hiện mục có việc; chip "Đã giao · n · k trễ" nằm trong dải, chỉ ở sổ bật giao việc.
   const pills = [];
   if (nOver) pills.push(el('span', { class: 'pill crit' }, el('b', { text: nf(nOver) }), 'quá hạn'));
   if (dueToday) pills.push(el('span', { class: 'pill' }, el('b', { text: nf(dueToday) }), 'hạn nay'));
   if (drafts.length) pills.push(el('span', { class: 'pill warn' }, el('b', { text: nf(drafts.length) }), 'nháp'));
+  if (nEv) pills.push(el('span', { class: 'pill' }, el('b', { text: nf(nEv) }), 'lịch'));
+  if (nTk) pills.push(el('span', { class: 'pill' }, el('b', { text: nf(nTk) }), 'việc'));
   if (delegOn()) {
     const dg = DATA.items.filter(i => i.a && isOpen(i) && scopeOk(i.sc) && !hiddenRef(i.id)), late = dg.filter(isOverdue).length;
     pills.push(el('button', { class: 'pill btn', type: 'button', onclick: () => { UI.deleg = true; render(); scrollTo(0, 0); } },
@@ -924,31 +1017,25 @@ function renderWeek(main) {
       late ? el('span', { class: 'lt', text: late + ' trễ' }) : null, svgi('chev')));
   }
   if (pills.length) main.append(el('div', { class: 'pills' }, pills));
+  main.append(weekStrip(days, today));
 
   if (overdue.length) {
-    main.append(secH('Quá hạn', nOver, null, 'crit'), el('div', { class: 'sec' }, overdue.map(r => taskRow(descWeek(r, true, '', 'day')))));
+    const h = secH('Quá hạn', nOver, null, 'crit'); h.id = 'wk-over';
+    main.append(h, el('div', { class: 'sec' }, overdue.map(r => taskRow(descWeek(r, true, '', 'day')))));
   }
-  const emptyDays = [];
-  W.days.forEach((d0, k) => {
-    const d = { label: d0.label, rows: d0.rows.filter(ownRow).filter(shown) };
+  days.forEach((d, k) => {
     const parts = d.label.replace('Hôm nay · ', '').split(' ');
     const wd = parts[0], dm = parts[1] || '';
-    if (!d.rows.length && k > 0) { emptyDays.push(wd + ' ' + dm); return; }
+    if (!d.rows.length && k > 0) return;
     const name = k === 0 ? 'Hôm nay' : k === 1 ? 'Ngày mai' : (WDN[wd] || wd);
     const dateTxt = wd + ', ' + dm;
     const nEvents = d.rows.filter(r => r.kind === 'event').length, nTasks = d.rows.length - nEvents;
     const countTxt = [nEvents ? nEvents + ' lịch' : '', nTasks ? nTasks + ' việc' : ''].filter(Boolean).join(' · ');
-    main.append(el('div', { class: 'sec-h' }, el('span', { class: 'nm', text: name }), el('span', { class: 'dt', text: dateTxt }),
+    main.append(el('div', { class: 'sec-h', id: 'wd-' + k }, el('span', { class: 'nm', text: name }), el('span', { class: 'dt', text: dateTxt }),
       countTxt ? el('span', { class: 'cnt', text: countTxt }) : null));
     main.append(d.rows.length ? el('div', { class: 'sec' }, d.rows.map(r => taskRow(descWeek(r, false, d.label, 'day'))))
-      : el('div', { class: 'sec' }, el('div', { class: 'today-empty' }, tile('cal', 'event'),
-        el('div', {}, el('strong', { text: 'Không có việc đến hạn hôm nay' }),
-          el('p', { text: nOver ? nOver + ' việc quá hạn đang được hiển thị phía trên.' : 'Chưa có công việc hoặc lịch hẹn trong ngày.' })))));
+      : el('div', { class: 'quiet today-none', text: 'Không có việc hôm nay' + (nOver ? ' · ' + nOver + ' quá hạn ở trên' : '') }));
   });
-  const tail = [];
-  if (emptyDays.length) tail.push('Còn trống: ' + emptyDays.join(' · '));
-  tail.push(W.range.replace(' → ', ' – ') + ' · ' + W.nEvents + ' lịch · ' + W.nTasks + ' việc');
-  main.append(el('div', { class: 'quiet', text: tail.join('\n'), style: 'white-space:pre-line' }));
 
   // Việc lặp có lần tới rơi ngoài tuần này (lần lặp chỉ hiện ở các ngày khi đến kỳ)
   const weekEnd = today + W.days.length;
@@ -991,6 +1078,56 @@ function descUp(s, u) {
     text: ['Lần lặp sắp tới', seriesSub(s), fmtDay(k)].filter(Boolean).join('\n'),
     metas: [repeatTag(s.rs), metaSpan(u.ht ? 'Hạn ' + hmOf(u.d) : ''), metaSpan('chưa tạo')] };
 }
+// ---- Lịch cả tháng (lịch Google + Google Tasks ngoài bot): tải lười khi mở tab Tháng / đổi tháng, nhớ theo tháng trong phiên, coi là cũ sau 5 phút.
+// CAL['2026-12'] = { st: 'loading' | 'ok' | 'err', data, err, at } — hiện bản cũ trong lúc tải lại; lỗi thì không tự thử lại (nút "Thử lại").
+let CAL = {};
+const CAL_TTL = 5 * 60000;
+const calKey = (y, m) => y + '-' + pad(m + 1);
+function ensureCal(ym) {
+  const c = CAL[ym];
+  if (!canCall() || (c && (c.st === 'loading' || c.st === 'err' || Date.now() - c.at < CAL_TTL))) return;
+  const e = CAL[ym] = { st: 'loading', data: c && c.data, err: '', at: c ? c.at : 0 };
+  server('cal', ym).then(d => { if (!d || !Array.isArray(d.rows)) throw new Error('máy chủ chưa cập nhật (cần clasp push)'); return d; })
+    .then(d => { e.st = 'ok'; e.data = d; e.at = Date.now(); }, err => { e.st = 'err'; e.err = errMsg(err); })
+    .then(() => { if (CAL[ym] === e && UI.tab === 'month') render(); });
+}
+const calReady = ym => !!(CAL[ym] && CAL[ym].data);
+/** Dòng chỉ đọc cho lịch / task ngoài bot: không vuốt, không nút Xong, có nhãn. */
+function descExt(c) {
+  const k = dayIdx(c.d), ev = c.k === 'e';
+  const tm = ev ? (c.ht ? hmOf(c.d) + (c.e ? '–' + hmOf(c.e) : '') : 'Cả ngày') : '';
+  const tag = ev ? 'Lịch ngoài' : 'Task ngoài';
+  return { key: 'x:' + c.k + ':' + c.d + ':' + c.t, ref: '', detId: '', title: c.t, ev, over: false, done: false, dim: false, a: WD[dayDate(k).getUTCDay()], b: dmOfDay(k), aCls: 'wa', u: 0, sc: c.sc, swipe: false,
+    text: [fmtDay(k), tm, tag + ' · chỉ đọc'].filter(Boolean).join('\n'), metas: [metaSpan(tm), metaSpan(tag)] };
+}
+/**
+ * Lưới tháng. Chấm: đỏ quá hạn · vàng task · xanh lịch (việc đã xong không có chấm), tối đa 3 + "+n". loading = đang tải lịch Google → ô để trống kèm dòng chờ.
+ * Chạm một ngày → cuộn tới khối tuần chứa ngày đó (tuần thu gọn thì mở ra; ngày của tháng kề thì chuyển sang tháng đó).
+ */
+function monthGridView(ent, grid, today, y, m, loading) {
+  const by = {};
+  ent.forEach(e => { if (!e.d.done) (by[e.k] = by[e.k] || []).push(e); });
+  const cur = y * 12 + m, rows = [];
+  const goto = k => {
+    const d = dayDate(k), yy = d.getUTCFullYear(), mm = d.getUTCMonth(), w = monthWeeks(yy, mm).find(x => k >= x.start && k <= x.end);
+    UI.mOpen[yy + '-' + mm + '-' + w.n] = true;
+    UI.mOff += yy * 12 + mm - cur; UI.mTarget = 'mw-' + w.n; render();
+  };
+  for (let r = 0; r < grid.rows; r++) {
+    const week = grid.cells.slice(r * 7, r * 7 + 7);
+    rows.push(el('div', { class: 'row' + (week.some(c => c.k === today) ? ' cur' : '') }, week.map(c => {
+      const list = (by[c.k] || []).slice().sort((a, b) => (b.d.over ? 1 : 0) - (a.d.over ? 1 : 0) || a.t - b.t);
+      const sd = loading ? { dots: [], more: 0 } : stripDots(list.map(e => (e.d.over ? 'o' : e.d.ev ? 'e' : 't')));
+      return el('button', { type: 'button', class: 'c' + (c.k === today ? ' today' : '') + (c.inMonth ? '' : ' out'), 'aria-label': fmtDay(c.k) + (loading ? '' : list.length ? ', ' + list.length + ' việc' : ', không có việc'),
+        'aria-current': c.k === today ? 'date' : null, onclick: () => goto(c.k) },
+        el('span', { class: 'n', text: String(dayDate(c.k).getUTCDate()) }),
+        el('span', { class: 'ds', 'aria-hidden': 'true' }, sd.dots.map(k => el('i', { class: 'dd ' + k })), sd.more ? '+' + sd.more : null));
+    })));
+  }
+  return el('div', {}, el('div', { class: 'mgrid', id: 'mgrid', 'aria-busy': String(!!loading) },
+    el('div', { class: 'hd', 'aria-hidden': 'true' }, ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map(t => el('span', { text: t }))), rows),
+    loading ? el('div', { class: 'mgrid-note', role: 'status', text: 'Đang tải lịch…' }) : null);
+}
 /**
  * Tab "Tháng này": việc của tháng chia theo tuần (T2→CN, cắt theo ranh giới tháng), mỗi tuần một khối. Dùng DATA.items (+ lịch Google / Google Tasks của tuần hiện tại từ DATA.week).
  * Không hiện: việc chưa có hạn, nháp, đã hủy, việc đã giao cho nhân viên.
@@ -998,21 +1135,36 @@ function descUp(s, u) {
 function renderMonth(main) {
   const t = dayDate(dayIdx(DATA.now)), today = dayIdx(DATA.now);
   const cur = t.getUTCFullYear() * 12 + t.getUTCMonth() + UI.mOff, y = Math.floor(cur / 12), m = cur % 12;
-  const first = Math.round(Date.UTC(y, m, 1) / DAY), last = Math.round(Date.UTC(y, m + 1, 0) / DAY);
-  const nav = (dir, label) => el('button', { class: 'icon-btn', type: 'button', 'aria-label': label, onclick: () => { UI.mOff += dir; render(); scrollTo(0, 0); } },
+  const grid = monthGridCells(y, m), gFirst = grid.cells[0].k, gLast = grid.cells[grid.cells.length - 1].k;   // khoảng của lưới (gồm vài ngày của tháng kề)
+  if (UI.mGrid == null) UI.mGrid = gridPref();
+  const nav = (dir, label) => el('button', { class: 'icon-btn', type: 'button', 'aria-label': label, onclick: () => { UI.mOff += dir; UI.mScroll = true; render(); scrollTo(0, 0); } },
     el('span', { style: 'display:inline-flex;' + (dir < 0 ? 'transform:scaleX(-1)' : ''), 'aria-hidden': 'true' }, svgi('chev')));
   main.append(el('div', { class: 'mnav' }, el('div', { class: 'mgrp' }, nav(-1, 'Tháng trước'), el('div', { class: 'mt2', 'aria-live': 'polite', text: 'Tháng ' + (m + 1) + ' · ' + y }), nav(1, 'Tháng sau')),
     el('button', { class: 'stat-link', type: 'button', onclick: () => { UI.tab = 'stats'; hideTip(); render(); scrollTo(0, 0); } }, 'Thống kê', svgi('chev'))));
 
+  const ym = calKey(y, m), cal = CAL[ym], calOk = calReady(ym);
+  ensureCal(ym);
+  main.append(el('div', { class: 'chips', style: 'padding-top:0' }, el('button', { class: 'chip', type: 'button', 'aria-expanded': String(UI.mGrid), 'aria-controls': 'mgrid',
+    text: 'Lịch ' + (UI.mGrid ? '▴' : '▾'), onclick: () => { UI.mGrid = !UI.mGrid; gridSavePref(UI.mGrid); render(); } })));
+  const gridHost = el('div');                                            // lưới vẽ sau khi gom xong dữ liệu (bên dưới), nhưng đứng trên các dòng trạng thái
+  main.append(gridHost);
+  if (!calOk && cal && cal.st === 'err') main.append(el('div', { class: 'warn', role: 'alert' }, 'Không tải được lịch Google: ' + cal.err + ' ',
+    el('button', { class: 'chip', type: 'button', text: 'Thử lại', onclick: () => { delete CAL[ym]; render(); } })));
+  else if (!calOk && canCall()) main.append(el('div', { class: 'quiet', role: 'status', text: 'Đang tải lịch Google…', style: 'margin-top:4px' }));
+  if (calOk) (CAL[ym].data.warn || []).forEach(w => main.append(el('div', { class: 'warn', text: '⚠️ ' + w })));
   const ent = [], ids = new Set(DATA.items.map(i => i.id));
   DATA.items.forEach(i => {
     if (!i.d || (i.st !== 'OPEN' && i.st !== 'DONE') || i.a || !scopeOk(i.sc) || hiddenRef(i.id)) return;
     const k = dayIdx(i.d);
-    if (k >= first && k <= last) ent.push({ k, t: i.d, d: descItem(i, 'date') });
+    if (k >= gFirst && k <= gLast) ent.push({ k, t: i.d, d: descItem(i, 'date') });
   });
-  DATA.week.days.forEach((d0, n) => {                                 // lịch Google / Google Tasks (không có trong Sheet) của tuần hiện tại
+  if (calOk) (CAL[ym].data.rows || []).forEach(c => {               // lịch Google / Google Tasks ngoài bot, cả tháng (chỉ đọc)
+    const k = dayIdx(c.d);
+    if (k >= gFirst && k <= gLast && scopeOk(c.sc)) ent.push({ k, t: c.d, d: descExt(c) });
+  });
+  else DATA.week.days.forEach((d0, n) => {                            // chưa tải xong: tạm dùng lịch của tuần hiện tại từ DATA.week
     const k = today + n;
-    if (k < first || k > last) return;
+    if (k < gFirst || k > gLast) return;
     d0.rows.forEach(r => {
       const detId = (r.ref && r.ref.indexOf('g:') !== 0 ? r.ref : '') || r.det || '';
       if (ids.has(detId) || parseWho(r).who || !scopeOk(r.sc) || hiddenRef(r.ref)) return;
@@ -1022,18 +1174,33 @@ function renderMonth(main) {
   });
   seriesHere().filter(s => s.st === 'RUN').forEach(s => (s.up || []).forEach(u => {   // lần lặp sắp tới chưa tạo → đúng tuần của nó
     const k = dayIdx(u.d);
-    if (k < first || k > last || DATA.items.some(i => i.sr === s.id && i.st !== 'CANCELLED' && i.d && dayIdx(i.d) === k)) return;
+    if (k < gFirst || k > gLast || DATA.items.some(i => i.sr === s.id && i.st !== 'CANCELLED' && i.d && dayIdx(i.d) === k)) return;
     ent.push({ k, t: u.d, d: descUp(s, u) });
   }));
 
+  if (UI.mGrid) gridHost.append(monthGridView(ent, grid, today, y, m, !calOk && canCall() && !(cal && cal.st === 'err')));
+  let nowN = 0;
   monthWeeks(y, m).forEach(w => {
     const rows = ent.filter(e => e.k >= w.start && e.k <= w.end).sort((a, b) => a.t - b.t || String(a.d.title).localeCompare(String(b.d.title), 'vi'));
     const isNow = UI.mOff === 0 && today >= w.start && today <= w.end;
-    main.append(el('div', { class: 'sec-h' }, el('span', { class: 'nm', text: 'Tuần ' + w.n + ' · ' + weekSpanLabel(w) }),
-      rows.length ? el('span', { class: 'cnt', text: rows.length + ' việc' }) : null, isNow ? el('span', { class: 'cnt now', text: 'Tuần này' }) : null),
+    if (isNow) nowN = w.n;
+    const title = 'Tuần ' + w.n + ' · ' + weekSpanLabel(w), key = y + '-' + m + '-' + w.n;
+    const fold = monthWeekFold(w, today, rows.map(e => e.d));
+    if (fold && !UI.mOpen[key]) {                                      // đã qua, xong hết → một dòng
+      main.append(el('div', { class: 'sec fold', id: 'mw-' + w.n }, el('button', { type: 'button', class: 'wkfold', 'aria-expanded': 'false', onclick: () => { UI.mOpen[key] = true; render(); } },
+        el('span', { class: 'nm', text: title }), el('span', { class: 'sm', text: rows.length ? rows.length + ' việc · xong hết ✓' : 'không có việc' }), svgi('chev'))));
+      return;
+    }
+    const cnt = rows.length ? el('span', { class: 'cnt', text: rows.length + ' việc' }) : null;
+    main.append(fold ? el('button', { type: 'button', class: 'sec-h fold', id: 'mw-' + w.n, 'aria-expanded': 'true', onclick: () => { UI.mOpen[key] = false; render(); } },
+        el('span', { class: 'nm', text: title }), cnt, svgi('chev'))
+      : el('div', { class: 'sec-h', id: 'mw-' + w.n }, el('span', { class: 'nm', text: title }), cnt, isNow ? el('span', { class: 'cnt now', text: 'Tuần này' }) : null),
       el('div', { class: 'sec' }, rows.length ? rows.map(e => taskRow(e.d)) : el('div', { class: 'empty', text: 'Không có việc' })));
   });
-  main.append(el('div', { class: 'quiet', text: 'Hiện việc và lịch bot đã lưu (kể cả việc đã xong, mờ hơn) và lần lặp sắp tới. Lịch Google và Google Tasks chỉ hiện trong tuần này; các tuần khác chưa có. Việc chưa có hạn và nháp xem ở tab Tuần này.' }));
+  const target = UI.mTarget || (UI.mScroll && UI.mOff === 0 && nowN ? 'mw-' + nowN : null);   // chạm ngày ở lưới → tuần đó; mở tab / đổi tháng → "Tuần này" (tháng khác: đã ở đầu trang)
+  UI.mScroll = false; UI.mTarget = null;
+  if (target) requestAnimationFrame(() => { const t = document.getElementById(target); if (t) t.scrollIntoView({ block: 'start' }); });
+  main.append(el('div', { class: 'quiet', text: 'Hiện việc và lịch bot đã lưu (kể cả việc đã xong, mờ hơn), lịch Google và Google Tasks ngoài bot (chỉ đọc, có nhãn) và lần lặp sắp tới. Việc chưa có hạn và nháp xem ở tab Tuần này.' }));
 }
 
 // ============================================================ TAB 4: Lặp lại (#22)
@@ -1376,7 +1543,7 @@ function setSubtitle(text) {
   const sub = document.getElementById('sub');
   if (sub) sub.textContent = text;
 }
-document.querySelectorAll('.top .tabs button').forEach(b => b.addEventListener('click', () => { UI.tab = b.dataset.tab; hideTip(); render(); scrollTo(0, 0); }));
+document.querySelectorAll('.top .tabs button').forEach(b => b.addEventListener('click', () => { UI.tab = b.dataset.tab; UI.mScroll = b.dataset.tab === 'month'; hideTip(); render(); scrollTo(0, 0); }));
 document.querySelector('[role="tablist"]').setAttribute('aria-label', 'Bảng việc');
 document.querySelector('[role="tablist"]').addEventListener('keydown', ev => {
   const tabs = Array.from(document.querySelectorAll('.top [role="tab"]'));
